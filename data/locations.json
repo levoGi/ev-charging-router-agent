@@ -1,0 +1,42 @@
+{
+  "kadikoy_moda": {
+    "name": "Moda, Kadıköy",
+    "lat": 40.9801,
+    "lon": 29.0254
+  },
+  "kadikoy_fenerbahce": {
+    "name": "Fenerbahçe, Kadıköy",
+    "lat": 40.9685,
+    "lon": 29.0381
+  },
+  "kadikoy_suadiye": {
+    "name": "Suadiye, Kadıköy",
+    "lat": 40.9587,
+    "lon": 29.0764
+  },
+  "besiktas_levent": {
+    "name": "Levent, Beşiktaş",
+    "lat": 41.0782,
+    "lon": 29.0115
+  },
+  "besiktas_bebek": {
+    "name": "Bebek, Beşiktaş",
+    "lat": 41.0766,
+    "lon": 29.0434
+  },
+  "kadikoy": {
+    "ambiguous": true,
+    "options": [
+      "Moda, Kadıköy",
+      "Fenerbahçe, Kadıköy",
+      "Suadiye, Kadıköy"
+    ]
+  },
+  "besiktas": {
+    "ambiguous": true,
+    "options": [
+      "Levent, Beşiktaş",
+      "Bebek, Beşiktaş"
+    ]
+  }
+}

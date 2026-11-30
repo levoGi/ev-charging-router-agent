@@ -1,0 +1,102 @@
+[
+  {
+    "socket_id": "SK-101",
+    "station_id": "ST-001",
+    "connector_type": "CCS2",
+    "current_type": "DC",
+    "power_kw": 120,
+    "status": "faulty",
+    "status_timestamp": "2026-11-30T11:50:00+00:00",
+    "unit_price_tl": 8.9
+  },
+  {
+    "socket_id": "SK-102",
+    "station_id": "ST-001",
+    "connector_type": "CCS2",
+    "current_type": "DC",
+    "power_kw": 60,
+    "status": "operational",
+    "status_timestamp": "2026-11-30T11:55:00+00:00",
+    "unit_price_tl": 8.5
+  },
+  {
+    "socket_id": "SK-103",
+    "station_id": "ST-001",
+    "connector_type": "Type 2",
+    "current_type": "AC",
+    "power_kw": 22,
+    "status": "operational",
+    "status_timestamp": "2026-11-30T11:55:00+00:00",
+    "unit_price_tl": 6.8
+  },
+  {
+    "socket_id": "SK-201",
+    "station_id": "ST-002",
+    "connector_type": "CCS2",
+    "current_type": "DC",
+    "power_kw": 180,
+    "status": "operational",
+    "status_timestamp": "2026-11-30T11:45:00+00:00",
+    "unit_price_tl": 9.4
+  },
+  {
+    "socket_id": "SK-202",
+    "station_id": "ST-002",
+    "connector_type": "Type 2",
+    "current_type": "AC",
+    "power_kw": 11,
+    "status": "occupied",
+    "status_timestamp": "2026-11-30T11:58:00+00:00",
+    "unit_price_tl": 7.1
+  },
+  {
+    "socket_id": "SK-301",
+    "station_id": "ST-003",
+    "connector_type": "CCS2",
+    "current_type": "DC",
+    "power_kw": 150,
+    "status": "operational",
+    "status_timestamp": "2026-11-30T11:52:00+00:00",
+    "unit_price_tl": 7.2
+  },
+  {
+    "socket_id": "SK-302",
+    "station_id": "ST-003",
+    "connector_type": "CHAdeMO",
+    "current_type": "DC",
+    "power_kw": 50,
+    "status": "unknown",
+    "status_timestamp": "2026-11-29T00:00:00+00:00",
+    "unit_price_tl": 7.0
+  },
+  {
+    "socket_id": "SK-401",
+    "station_id": "ST-004",
+    "connector_type": "CCS2",
+    "current_type": "DC",
+    "power_kw": 180,
+    "status": "faulty",
+    "status_timestamp": "2026-11-30T11:40:00+00:00",
+    "unit_price_tl": 5.0
+  },
+  {
+    "socket_id": "SK-501",
+    "station_id": "ST-005",
+    "connector_type": "CCS2",
+    "current_type": "DC",
+    "power_kw": 120,
+    "status": "operational",
+    "status_timestamp": "2026-11-30T11:48:00+00:00",
+    "unit_price_tl": 8.9
+  },
+  {
+    "socket_id": "SK-601",
+    "station_id": "ST-006",
+    "connector_type": "Type 2",
+    "current_type": "AC",
+    "power_kw": 22,
+    "status": "operational",
+    "status_timestamp": "2026-11-29T18:00:00+00:00",
+    "unit_price_tl": 6.5
+  }
+]
