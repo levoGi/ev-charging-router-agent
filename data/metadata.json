@@ -1,0 +1,16 @@
+{
+  "dataset_name": "EV Charging Router - Istanbul synthetic snapshot",
+  "is_synthetic": true,
+  "data_source": "synthetic (data/generate_data.py)",
+  "snapshot_time": "2026-11-30T12:00:00+00:00",
+  "generated_by": "data/generate_data.py (deterministic, no randomness)",
+  "coverage": "Istanbul - Kadıköy (Moda, Fenerbahçe, Suadiye) and Beşiktaş (Levent, Bebek)",
+  "coordinate_system": "WGS84 decimal degrees",
+  "units": {
+    "power_kw": "kilowatt (rated max output)",
+    "unit_price_tl": "Turkish Lira per kWh (TL/kWh), VAT included, synthetic tariff"
+  },
+  "stale_after_hours": 12,
+  "external_sources": "None. Station names/operators are inspired by real Turkish networks but all coordinates, prices, sockets and statuses are invented.",
+  "access_date": "2026-11-30"
+}

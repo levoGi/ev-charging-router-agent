@@ -1,0 +1,1 @@
+-Proje PDF'ini repoya ekledim lokalinizde Antigravity kullanırken PDF'ten referans almasını isteyebilirsiniz. 

@@ -4,13 +4,15 @@
     "vehicle_connector": "CCS2",
     "preferred_current": "DC",
     "preferred_operator": "Eşarj",
-    "priority": "speed_and_operator"
+    "priority": "speed_and_operator",
+    "is_synthetic": true
   },
   "U-002": {
     "user_id": "U-002",
     "vehicle_connector": "Type 2",
     "preferred_current": "AC",
     "preferred_operator": null,
-    "priority": "price"
+    "priority": "price",
+    "is_synthetic": true
   }
 }
