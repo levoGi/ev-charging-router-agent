@@ -118,7 +118,8 @@ class TestGuardsAndFaults(BaseDataTest):
 
     def test_schema_strips_unlisted_args(self):
         agent = EVRoutingAgent()
-        bebek = tools.resolve_location("Bebek, Beşiktaş")["location"]
+        loc_res = agent._execute_tool("resolve_location", json.dumps({"query": "Bebek, Beşiktaş"}), "Bebek")
+        bebek = loc_res["location"]
         args = json.dumps({"lat": bebek["lat"], "lon": bebek["lon"], "connector_type": "CHAdeMO", "radius_km": 99, "max_radius_km": 100})
         res = agent._execute_tool("search_and_rank_stations", args, "search everywhere")
         self.assertEqual(res["search_radius_km"], 15.0)

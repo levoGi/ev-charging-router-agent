@@ -1,1 +1,3 @@
--Proje PDF'ini repoya ekledim lokalinizde Antigravity kullanırken PDF'ten referans almasını isteyebilirsiniz. 
+-Proje PDF'ini repoya ekledim lokalinizde Antigravity kullanırken PDF'ten referans almasını isteyebilirsiniz.
+-"eval_results.csv" dosyasını pushlamanıza gerek yok her seferinde sıfırlanıyor. 
+-Model seçimini otomatize ettim 5GB ve üstü VRAM'i olan bi Nvidia GPU'sunda çalışırsa qwen2.5:/b modeliyle çalışacak. Şuanki hataların bi kısmı qwen2.5:3b'nin yetersizliğinden oluyor.
