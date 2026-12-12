@@ -52,7 +52,7 @@ class EVChargingAgent:
         use_llm: bool = True,
     ) -> None:
         self.store = store
-        self.ollama_model = ollama_model or os.getenv("OLLAMA_MODEL", "qwen3:4b")
+        self.ollama_model = ollama_model or os.getenv("OLLAMA_MODEL", "qwen2.5:3b")
         self.ollama_url = ollama_url
         self.use_llm = use_llm
 
@@ -83,7 +83,7 @@ class EVChargingAgent:
         return session
 
     def _call_llm_json(self, user_message: str, known_locations: list[str]) -> dict[str, Any] | None:
-        """Optional LLM pass for natural-language intent/entity extraction."""
+        """Optional LLM pass for natural-language intent and entity extraction."""
         if not self.use_llm:
             return None
 
@@ -101,6 +101,7 @@ class EVChargingAgent:
         payload = {
             "model": self.ollama_model,
             "stream": False,
+            "options": {"temperature": 0.0},
             "messages": [
                 {"role": "system", "content": SYSTEM_PROMPT},
                 {"role": "user", "content": prompt},
@@ -128,26 +129,32 @@ class EVChargingAgent:
         low = message.lower().strip()
         llm_data = self._call_llm_json(message, list(self.store.locations.keys())) or {}
 
-        # 1. Explicit confirmation / rejection for pending profile update
+        # 1. Explicit confirmation / rejection for pending profile updates
         confirmation_decision: bool | None = None
         if isinstance(llm_data.get("user_confirmed"), bool):
             confirmation_decision = llm_data["user_confirmed"]
         elif any(
-            k in low
-            for k in (
+            phrase in low
+            for phrase in (
                 "i confirm",
                 "confirm",
                 "yes save",
+                "yes, save",
                 "save it",
-                "onaylıyorum",
-                "onayla",
-                "evet kaydet",
+                "approved",
             )
         ):
             confirmation_decision = True
         elif any(
-            k in low
-            for k in ("cancel", "do not save", "don't save", "no", "iptal", "vazgeç", "kaydetme")
+            phrase in low
+            for phrase in (
+                "cancel",
+                "do not save",
+                "don't save",
+                "no",
+                "reject",
+                "abort",
+            )
         ):
             confirmation_decision = False
 
@@ -162,15 +169,17 @@ class EVChargingAgent:
                     location_key = key
                     break
 
-        # 3. Connector & current type (only apply when explicitly present in text)
+        # 3. Connector & current type (only apply when explicitly mentioned in text)
         connector_type: str | None = None
         if "ccs2" in low or re.search(r"\bccs\b", low):
             connector_type = "CCS2"
-        elif "type 2" in low or "type2" in low or "tip 2" in low:
+        elif "type 2" in low or "type2" in low:
             connector_type = "Type 2"
         elif "chademo" in low:
             connector_type = "CHAdeMO"
-        elif llm_data.get("connector_type") in ("CCS2", "Type 2", "CHAdeMO"):
+        elif llm_data.get("connector_type") in ("CCS2", "Type 2", "CHAdeMO") and any(
+            tok in low for tok in ("ccs", "type", "chademo")
+        ):
             connector_type = llm_data.get("connector_type")
 
         current_type: str | None = None
@@ -178,31 +187,31 @@ class EVChargingAgent:
             current_type = "DC"
         elif re.search(r"\bac\b|slow charg", low):
             current_type = "AC"
-        elif llm_data.get("current_type") in ("AC", "DC"):
+        elif llm_data.get("current_type") in ("AC", "DC") and re.search(r"\b(ac|dc)\b", low):
             current_type = llm_data.get("current_type")
 
         # 4. Current-turn overrides
         prefer_cheaper = bool(llm_data.get("prefer_cheaper")) or any(
-            w in low for w in ("cheaper", "cheap", "low cost", "price", "ucuz", "fiyat")
+            word in low for word in ("cheaper", "cheap", "low cost", "inexpensive", "price")
         )
         prefer_fast = bool(llm_data.get("prefer_fast")) or any(
-            w in low for w in ("fast", "kw", "high power", "hızlı")
+            word in low for word in ("fast", "kw", "high power", "rapid")
         )
 
         requested_operator = llm_data.get("requested_operator")
         if not requested_operator:
-            for op in ("eşarj", "esarj", "trugo", "zes", "voltrun"):
-                if op in low:
-                    requested_operator = {
-                        "eşarj": "Eşarj",
-                        "esarj": "Eşarj",
-                        "trugo": "Trugo",
-                        "zes": "ZES",
-                        "voltrun": "Voltrun",
-                    }[op]
+            for op_key, canonical_name in (
+                ("eşarj", "Eşarj"),
+                ("esarj", "Eşarj"),
+                ("trugo", "Trugo"),
+                ("zes", "ZES"),
+                ("voltrun", "Voltrun"),
+            ):
+                if op_key in low:
+                    requested_operator = canonical_name
                     break
 
-        # 5. Profile update intent
+        # 5. Persistent profile update intent
         profile_updates: dict[str, Any] = {}
         if isinstance(llm_data.get("profile_updates"), dict):
             profile_updates.update(llm_data["profile_updates"])
@@ -215,9 +224,7 @@ class EVChargingAgent:
                 "permanently",
                 "default operator",
                 "update my profile",
-                "bundan sonra",
-                "hep ",
-                "kalıcı",
+                "save as my preferred",
             )
         )
         if wants_permanent_pref and requested_operator:
