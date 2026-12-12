@@ -211,12 +211,12 @@ def t09_single_socket_fault_st004_despite_low_price(store: ChargingRouterStore) 
 def t10_all_sockets_faulty_station(store: ChargingRouterStore) -> tuple[bool, str]:
     store.stations.append({
         "station_id": "ST-099",
-        "name": "Test Arızalı İstasyon",
+        "name": "Test Faulty Station",
         "operator": "ZES",
         "district": "Moda, Kadıköy",
         "lat": 40.9802,
         "lon": 29.0255,
-        "notes": "Tüm soketler arızalı test kaydı.",
+        "notes": "All sockets faulty test record.",
         "is_synthetic": True,
         "data_source": "test_runner",
     })
@@ -274,7 +274,7 @@ def t11_occupied_socket_no_wait_time(store: ChargingRouterStore) -> tuple[bool, 
     ok = (
         (not sk202_included)
         and ("wait_time" not in serialized)
-        and ("bekleme süresi" not in serialized.lower())
+        and ("wait time" not in serialized.lower())
     )
     return ok, f"SK-202 occupied excluded={not sk202_included}, no fabricated wait time"
 
