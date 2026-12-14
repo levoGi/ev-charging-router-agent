@@ -5,12 +5,14 @@ Run from the project folder:
 """
 from __future__ import annotations
 
+import base64
 import json
 import sys
 from pathlib import Path
 from typing import Any
 
 import pandas as pd
+import pydeck as pdk
 import streamlit as st
 
 # Ensure `src` imports work regardless of the working directory.
@@ -144,27 +146,51 @@ def send_user_message(prompt: str) -> None:
         )
 
 
+ICON_DIR = PROJECT_ROOT / "assets" / "icons"
+
+
+def _load_icon_data(filename: str) -> dict[str, Any]:
+    """Load a PNG pin icon as a PyDeck icon_data dict with bottom-tip anchor."""
+    raw = (ICON_DIR / filename).read_bytes()
+    b64 = base64.b64encode(raw).decode("ascii")
+    w = 104 if "user" in filename else 107
+    h = 140
+    return {
+        "url": f"data:image/png;base64,{b64}",
+        "width": w,
+        "height": h,
+        "anchorX": w // 2,
+        "anchorY": h,
+    }
+
+
 def build_map_dataframe(state: dict[str, Any]) -> pd.DataFrame:
-    """Build colour-coded map points for user location, candidates, and other stations."""
+    """Build icon-coded map points for user location, ranked chargers, and other chargers."""
     stations = _load_json("stations.json")
     candidate_ids = {c["station_id"]: c for c in (state.get("candidate_stations") or [])}
+    green_icon = _load_icon_data("charger_green_pin.png")
+    grey_icon = _load_icon_data("charger_grey_pin.png")
+    user_icon = _load_icon_data("user_pin.png")
     rows: list[dict[str, Any]] = []
 
     for st_rec in stations:
         sid = st_rec["station_id"]
         if sid in candidate_ids:
             rank = candidate_ids[sid]["rank"]
-            color = "#10B981" if rank == 1 else "#34D399"
-            size = 130 if rank == 1 else 100
+            icon_data = green_icon
+            size = 46 if rank == 1 else 38
+            label = f"#{rank} {sid} · {st_rec['name']} ({st_rec['operator']})"
         else:
-            color = "#9CA3AF"
-            size = 75
+            icon_data = grey_icon
+            size = 30
+            label = f"{sid} · {st_rec['name']} ({st_rec['operator']})"
         rows.append(
             {
                 "lat": st_rec["lat"],
                 "lon": st_rec["lon"],
-                "color": color,
+                "icon_data": icon_data,
                 "size": size,
+                "label": label,
             }
         )
 
@@ -174,11 +200,38 @@ def build_map_dataframe(state: dict[str, Any]) -> pd.DataFrame:
             {
                 "lat": loc["lat"],
                 "lon": loc["lon"],
-                "color": "#2563EB",
-                "size": 140,
+                "icon_data": user_icon,
+                "size": 46,
+                "label": f"User Location: {loc.get('name', 'Resolved')}",
             }
         )
     return pd.DataFrame(rows)
+
+
+def render_station_map(map_df: pd.DataFrame, state: dict[str, Any]) -> None:
+    """Render PyDeck IconLayer map with custom pin icons and hover tooltips."""
+    loc = state.get("location") or {}
+    center_lat = loc.get("lat", 41.025)
+    center_lon = loc.get("lon", 29.02)
+    zoom = 12.5 if loc.get("lat") is not None else 10.5
+
+    icon_layer = pdk.Layer(
+        "IconLayer",
+        data=map_df,
+        get_icon="icon_data",
+        get_position="[lon, lat]",
+        get_size="size",
+        size_scale=1,
+        pickable=True,
+    )
+    st.pydeck_chart(
+        pdk.Deck(
+            layers=[icon_layer],
+            initial_view_state=pdk.ViewState(latitude=center_lat, longitude=center_lon, zoom=zoom),
+            tooltip={"text": "{label}"},
+        ),
+        height=280,
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -256,8 +309,8 @@ with col_inspect:
     # --- Tab 1: Map & Ranked Candidates ------------------------------------
     with tab_map:
         map_df = build_map_dataframe(state)
-        st.map(map_df, latitude="lat", longitude="lon", color="color", size="size", height=260)
-        st.caption("🔵 Resolved User Location · 🟢 Ranked Candidates · ⚪ Other Stations")
+        render_station_map(map_df, state)
+        st.caption("🔵 User (Electric Car) · 🟢 Ranked Chargers · ⚫ Other Chargers")
 
         candidates = state.get("candidate_stations") or []
         if candidates:

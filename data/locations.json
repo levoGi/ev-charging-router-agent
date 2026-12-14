@@ -1,4 +1,424 @@
 {
+  "arnavutkoy_arnavutkoy_merkez": {
+    "name": "Arnavutköy Merkez, Arnavutköy",
+    "neighborhood": "Arnavutköy Merkez",
+    "district": "Arnavutköy",
+    "lat": 41.1856,
+    "lon": 28.7406
+  },
+  "arnavutkoy_hadimkoy": {
+    "name": "Hadımköy, Arnavutköy",
+    "neighborhood": "Hadımköy",
+    "district": "Arnavutköy",
+    "lat": 41.1583,
+    "lon": 28.6186
+  },
+  "avcilar_avcilar_merkez": {
+    "name": "Avcılar Merkez, Avcılar",
+    "neighborhood": "Avcılar Merkez",
+    "district": "Avcılar",
+    "lat": 40.9792,
+    "lon": 28.7214
+  },
+  "avcilar_ambarli": {
+    "name": "Ambarlı, Avcılar",
+    "neighborhood": "Ambarlı",
+    "district": "Avcılar",
+    "lat": 40.969,
+    "lon": 28.7025
+  },
+  "bagcilar_gunesli": {
+    "name": "Güneşli, Bağcılar",
+    "neighborhood": "Güneşli",
+    "district": "Bağcılar",
+    "lat": 41.0365,
+    "lon": 28.8231
+  },
+  "bagcilar_kirazli": {
+    "name": "Kirazlı, Bağcılar",
+    "neighborhood": "Kirazlı",
+    "district": "Bağcılar",
+    "lat": 41.0558,
+    "lon": 28.8439
+  },
+  "bahcelievler_sirinevler": {
+    "name": "Şirinevler, Bahçelievler",
+    "neighborhood": "Şirinevler",
+    "district": "Bahçelievler",
+    "lat": 40.9922,
+    "lon": 28.8481
+  },
+  "bahcelievler_yenibosna": {
+    "name": "Yenibosna, Bahçelievler",
+    "neighborhood": "Yenibosna",
+    "district": "Bahçelievler",
+    "lat": 40.9967,
+    "lon": 28.8275
+  },
+  "bakirkoy_atakoy": {
+    "name": "Ataköy, Bakırköy",
+    "neighborhood": "Ataköy",
+    "district": "Bakırköy",
+    "lat": 40.9792,
+    "lon": 28.8542
+  },
+  "bakirkoy_yesilkoy": {
+    "name": "Yeşilköy, Bakırköy",
+    "neighborhood": "Yeşilköy",
+    "district": "Bakırköy",
+    "lat": 40.9614,
+    "lon": 28.8244
+  },
+  "basaksehir_basaksehir_merkez": {
+    "name": "Başakşehir Merkez, Başakşehir",
+    "neighborhood": "Başakşehir Merkez",
+    "district": "Başakşehir",
+    "lat": 41.0975,
+    "lon": 28.8064
+  },
+  "basaksehir_kayasehir": {
+    "name": "Kayaşehir, Başakşehir",
+    "neighborhood": "Kayaşehir",
+    "district": "Başakşehir",
+    "lat": 41.1192,
+    "lon": 28.7714
+  },
+  "bayrampasa_kocatepe": {
+    "name": "Kocatepe, Bayrampaşa",
+    "neighborhood": "Kocatepe",
+    "district": "Bayrampaşa",
+    "lat": 41.0456,
+    "lon": 28.8947
+  },
+  "bayrampasa_yildirim": {
+    "name": "Yıldırım, Bayrampaşa",
+    "neighborhood": "Yıldırım",
+    "district": "Bayrampaşa",
+    "lat": 41.0631,
+    "lon": 28.8989
+  },
+  "besiktas_levent": {
+    "name": "Levent, Beşiktaş",
+    "neighborhood": "Levent",
+    "district": "Beşiktaş",
+    "lat": 41.0782,
+    "lon": 29.0115
+  },
+  "besiktas_bebek": {
+    "name": "Bebek, Beşiktaş",
+    "neighborhood": "Bebek",
+    "district": "Beşiktaş",
+    "lat": 41.0766,
+    "lon": 29.0434
+  },
+  "besiktas_etiler": {
+    "name": "Etiler, Beşiktaş",
+    "neighborhood": "Etiler",
+    "district": "Beşiktaş",
+    "lat": 41.0815,
+    "lon": 29.0315
+  },
+  "besiktas_ortakoy": {
+    "name": "Ortaköy, Beşiktaş",
+    "neighborhood": "Ortaköy",
+    "district": "Beşiktaş",
+    "lat": 41.0475,
+    "lon": 29.0267
+  },
+  "beylikduzu_buyuksehir": {
+    "name": "Büyükşehir, Beylikdüzü",
+    "neighborhood": "Büyükşehir",
+    "district": "Beylikdüzü",
+    "lat": 41.0036,
+    "lon": 28.6419
+  },
+  "beylikduzu_gurpinar": {
+    "name": "Gürpınar, Beylikdüzü",
+    "neighborhood": "Gürpınar",
+    "district": "Beylikdüzü",
+    "lat": 40.985,
+    "lon": 28.6114
+  },
+  "beyoglu_taksim": {
+    "name": "Taksim, Beyoğlu",
+    "neighborhood": "Taksim",
+    "district": "Beyoğlu",
+    "lat": 41.037,
+    "lon": 28.985
+  },
+  "beyoglu_karakoy": {
+    "name": "Karaköy, Beyoğlu",
+    "neighborhood": "Karaköy",
+    "district": "Beyoğlu",
+    "lat": 41.0226,
+    "lon": 28.9772
+  },
+  "buyukcekmece_mimaroba": {
+    "name": "Mimaroba, Büyükçekmece",
+    "neighborhood": "Mimaroba",
+    "district": "Büyükçekmece",
+    "lat": 40.9997,
+    "lon": 28.5389
+  },
+  "buyukcekmece_kumburgaz": {
+    "name": "Kumburgaz, Büyükçekmece",
+    "neighborhood": "Kumburgaz",
+    "district": "Büyükçekmece",
+    "lat": 41.0258,
+    "lon": 28.4683
+  },
+  "catalca_catalca_merkez": {
+    "name": "Çatalca Merkez, Çatalca",
+    "neighborhood": "Çatalca Merkez",
+    "district": "Çatalca",
+    "lat": 41.1436,
+    "lon": 28.4608
+  },
+  "catalca_binkilic": {
+    "name": "Binkılıç, Çatalca",
+    "neighborhood": "Binkılıç",
+    "district": "Çatalca",
+    "lat": 41.3944,
+    "lon": 28.1983
+  },
+  "esenler_atisalani": {
+    "name": "Atışalanı, Esenler",
+    "neighborhood": "Atışalanı",
+    "district": "Esenler",
+    "lat": 41.0553,
+    "lon": 28.8719
+  },
+  "esenler_dortyol": {
+    "name": "Dörtyol, Esenler",
+    "neighborhood": "Dörtyol",
+    "district": "Esenler",
+    "lat": 41.0433,
+    "lon": 28.8764
+  },
+  "esenyurt_esenyurt_merkez": {
+    "name": "Esenyurt Merkez, Esenyurt",
+    "neighborhood": "Esenyurt Merkez",
+    "district": "Esenyurt",
+    "lat": 41.0342,
+    "lon": 28.6803
+  },
+  "esenyurt_haramidere": {
+    "name": "Haramidere, Esenyurt",
+    "neighborhood": "Haramidere",
+    "district": "Esenyurt",
+    "lat": 41.0086,
+    "lon": 28.6819
+  },
+  "eyupsultan_eyup_merkez": {
+    "name": "Eyüp Merkez, Eyüpsultan",
+    "neighborhood": "Eyüp Merkez",
+    "district": "Eyüpsultan",
+    "lat": 41.0475,
+    "lon": 28.9336
+  },
+  "eyupsultan_gokturk": {
+    "name": "Göktürk, Eyüpsultan",
+    "neighborhood": "Göktürk",
+    "district": "Eyüpsultan",
+    "lat": 41.1806,
+    "lon": 28.8919
+  },
+  "fatih_sultanahmet": {
+    "name": "Sultanahmet, Fatih",
+    "neighborhood": "Sultanahmet",
+    "district": "Fatih",
+    "lat": 41.0054,
+    "lon": 28.9768
+  },
+  "fatih_aksaray": {
+    "name": "Aksaray, Fatih",
+    "neighborhood": "Aksaray",
+    "district": "Fatih",
+    "lat": 41.0119,
+    "lon": 28.9514
+  },
+  "gaziosmanpasa_gaziosmanpasa_merkez": {
+    "name": "Gaziosmanpaşa Merkez, Gaziosmanpaşa",
+    "neighborhood": "Gaziosmanpaşa Merkez",
+    "district": "Gaziosmanpaşa",
+    "lat": 41.0575,
+    "lon": 28.9125
+  },
+  "gaziosmanpasa_kucukkoy": {
+    "name": "Küçükköy, Gaziosmanpaşa",
+    "neighborhood": "Küçükköy",
+    "district": "Gaziosmanpaşa",
+    "lat": 41.0747,
+    "lon": 28.9022
+  },
+  "gungoren_merter": {
+    "name": "Merter, Güngören",
+    "neighborhood": "Merter",
+    "district": "Güngören",
+    "lat": 41.0097,
+    "lon": 28.8853
+  },
+  "gungoren_tozkoparan": {
+    "name": "Tozkoparan, Güngören",
+    "neighborhood": "Tozkoparan",
+    "district": "Güngören",
+    "lat": 41.0156,
+    "lon": 28.8922
+  },
+  "kagithane_caglayan": {
+    "name": "Çağlayan, Kağıthane",
+    "neighborhood": "Çağlayan",
+    "district": "Kağıthane",
+    "lat": 41.0706,
+    "lon": 28.9781
+  },
+  "kagithane_seyrantepe": {
+    "name": "Seyrantepe, Kağıthane",
+    "neighborhood": "Seyrantepe",
+    "district": "Kağıthane",
+    "lat": 41.1022,
+    "lon": 28.9869
+  },
+  "kucukcekmece_halkali": {
+    "name": "Halkalı, Küçükçekmece",
+    "neighborhood": "Halkalı",
+    "district": "Küçükçekmece",
+    "lat": 41.0369,
+    "lon": 28.795
+  },
+  "kucukcekmece_sefakoy": {
+    "name": "Sefaköy, Küçükçekmece",
+    "neighborhood": "Sefaköy",
+    "district": "Küçükçekmece",
+    "lat": 41.0053,
+    "lon": 28.7964
+  },
+  "sariyer_maslak": {
+    "name": "Maslak, Sarıyer",
+    "neighborhood": "Maslak",
+    "district": "Sarıyer",
+    "lat": 41.1098,
+    "lon": 29.0218
+  },
+  "sariyer_istinye": {
+    "name": "İstinye, Sarıyer",
+    "neighborhood": "İstinye",
+    "district": "Sarıyer",
+    "lat": 41.1147,
+    "lon": 29.0566
+  },
+  "silivri_silivri_merkez": {
+    "name": "Silivri Merkez, Silivri",
+    "neighborhood": "Silivri Merkez",
+    "district": "Silivri",
+    "lat": 41.0739,
+    "lon": 28.2469
+  },
+  "silivri_selimpasa": {
+    "name": "Selimpaşa, Silivri",
+    "neighborhood": "Selimpaşa",
+    "district": "Silivri",
+    "lat": 41.0544,
+    "lon": 28.3669
+  },
+  "sultangazi_sultanciftligi": {
+    "name": "Sultançiftliği, Sultangazi",
+    "neighborhood": "Sultançiftliği",
+    "district": "Sultangazi",
+    "lat": 41.1039,
+    "lon": 28.8658
+  },
+  "sultangazi_cebeci": {
+    "name": "Cebeci, Sultangazi",
+    "neighborhood": "Cebeci",
+    "district": "Sultangazi",
+    "lat": 41.1131,
+    "lon": 28.8781
+  },
+  "sisli_mecidiyekoy": {
+    "name": "Mecidiyeköy, Şişli",
+    "neighborhood": "Mecidiyeköy",
+    "district": "Şişli",
+    "lat": 41.0668,
+    "lon": 28.9959
+  },
+  "sisli_nisantasi": {
+    "name": "Nişantaşı, Şişli",
+    "neighborhood": "Nişantaşı",
+    "district": "Şişli",
+    "lat": 41.051,
+    "lon": 28.9942
+  },
+  "zeytinburnu_kazlicesme": {
+    "name": "Kazlıçeşme, Zeytinburnu",
+    "neighborhood": "Kazlıçeşme",
+    "district": "Zeytinburnu",
+    "lat": 40.9917,
+    "lon": 28.9117
+  },
+  "zeytinburnu_cevizlibag": {
+    "name": "Cevizlibağ, Zeytinburnu",
+    "neighborhood": "Cevizlibağ",
+    "district": "Zeytinburnu",
+    "lat": 41.0147,
+    "lon": 28.9156
+  },
+  "adalar_buyukada": {
+    "name": "Büyükada, Adalar",
+    "neighborhood": "Büyükada",
+    "district": "Adalar",
+    "lat": 40.8719,
+    "lon": 29.1269
+  },
+  "adalar_heybeliada": {
+    "name": "Heybeliada, Adalar",
+    "neighborhood": "Heybeliada",
+    "district": "Adalar",
+    "lat": 40.8783,
+    "lon": 29.0939
+  },
+  "atasehir_bati_atasehir": {
+    "name": "Batı Ataşehir, Ataşehir",
+    "neighborhood": "Batı Ataşehir",
+    "district": "Ataşehir",
+    "lat": 40.9929,
+    "lon": 29.0992
+  },
+  "atasehir_icerenkoy": {
+    "name": "İçerenköy, Ataşehir",
+    "neighborhood": "İçerenköy",
+    "district": "Ataşehir",
+    "lat": 40.972,
+    "lon": 29.1085
+  },
+  "beykoz_kavacik": {
+    "name": "Kavacık, Beykoz",
+    "neighborhood": "Kavacık",
+    "district": "Beykoz",
+    "lat": 41.0908,
+    "lon": 29.0928
+  },
+  "beykoz_pasabahce": {
+    "name": "Paşabahçe, Beykoz",
+    "neighborhood": "Paşabahçe",
+    "district": "Beykoz",
+    "lat": 41.1169,
+    "lon": 29.0956
+  },
+  "cekmekoy_madenler": {
+    "name": "Madenler, Çekmeköy",
+    "neighborhood": "Madenler",
+    "district": "Çekmeköy",
+    "lat": 41.0197,
+    "lon": 29.1886
+  },
+  "cekmekoy_tasdelen": {
+    "name": "Taşdelen, Çekmeköy",
+    "neighborhood": "Taşdelen",
+    "district": "Çekmeköy",
+    "lat": 41.0339,
+    "lon": 29.2244
+  },
   "kadikoy_moda": {
     "name": "Moda, Kadıköy",
     "neighborhood": "Moda",
@@ -20,27 +440,207 @@
     "lat": 40.9587,
     "lon": 29.0764
   },
-  "besiktas_levent": {
-    "name": "Levent, Beşiktaş",
-    "neighborhood": "Levent",
-    "district": "Beşiktaş",
-    "lat": 41.0782,
-    "lon": 29.0115
+  "kadikoy_caddebostan": {
+    "name": "Caddebostan, Kadıköy",
+    "neighborhood": "Caddebostan",
+    "district": "Kadıköy",
+    "lat": 40.9645,
+    "lon": 29.0628
   },
-  "besiktas_bebek": {
-    "name": "Bebek, Beşiktaş",
-    "neighborhood": "Bebek",
-    "district": "Beşiktaş",
-    "lat": 41.0766,
-    "lon": 29.0434
+  "kadikoy_bostanci": {
+    "name": "Bostancı, Kadıköy",
+    "neighborhood": "Bostancı",
+    "district": "Kadıköy",
+    "lat": 40.9533,
+    "lon": 29.0956
   },
-  "kadikoy": {
-    "name": "Kadıköy",
+  "kadikoy_acibadem": {
+    "name": "Acıbadem, Kadıköy",
+    "neighborhood": "Acıbadem",
+    "district": "Kadıköy",
+    "lat": 41.002,
+    "lon": 29.043
+  },
+  "kartal_kartal_merkez": {
+    "name": "Kartal Merkez, Kartal",
+    "neighborhood": "Kartal Merkez",
+    "district": "Kartal",
+    "lat": 40.8906,
+    "lon": 29.1856
+  },
+  "kartal_soganlik": {
+    "name": "Soğanlık, Kartal",
+    "neighborhood": "Soğanlık",
+    "district": "Kartal",
+    "lat": 40.9161,
+    "lon": 29.2039
+  },
+  "maltepe_kucukyali": {
+    "name": "Küçükyalı, Maltepe",
+    "neighborhood": "Küçükyalı",
+    "district": "Maltepe",
+    "lat": 40.9467,
+    "lon": 29.1156
+  },
+  "maltepe_altaycesme": {
+    "name": "Altayçeşme, Maltepe",
+    "neighborhood": "Altayçeşme",
+    "district": "Maltepe",
+    "lat": 40.9339,
+    "lon": 29.1389
+  },
+  "pendik_pendik_merkez": {
+    "name": "Pendik Merkez, Pendik",
+    "neighborhood": "Pendik Merkez",
+    "district": "Pendik",
+    "lat": 40.8764,
+    "lon": 29.2336
+  },
+  "pendik_kurtkoy": {
+    "name": "Kurtköy, Pendik",
+    "neighborhood": "Kurtköy",
+    "district": "Pendik",
+    "lat": 40.9144,
+    "lon": 29.2983
+  },
+  "sancaktepe_sancaktepe_merkez": {
+    "name": "Sancaktepe Merkez, Sancaktepe",
+    "neighborhood": "Sancaktepe Merkez",
+    "district": "Sancaktepe",
+    "lat": 41.0025,
+    "lon": 29.2319
+  },
+  "sancaktepe_samandira": {
+    "name": "Samandıra, Sancaktepe",
+    "neighborhood": "Samandıra",
+    "district": "Sancaktepe",
+    "lat": 40.9853,
+    "lon": 29.2236
+  },
+  "sultanbeyli_sultanbeyli_merkez": {
+    "name": "Sultanbeyli Merkez, Sultanbeyli",
+    "neighborhood": "Sultanbeyli Merkez",
+    "district": "Sultanbeyli",
+    "lat": 40.9608,
+    "lon": 29.2708
+  },
+  "sultanbeyli_mecidiye": {
+    "name": "Mecidiye, Sultanbeyli",
+    "neighborhood": "Mecidiye",
+    "district": "Sultanbeyli",
+    "lat": 40.9722,
+    "lon": 29.2861
+  },
+  "sile_sile_merkez": {
+    "name": "Şile Merkez, Şile",
+    "neighborhood": "Şile Merkez",
+    "district": "Şile",
+    "lat": 41.1753,
+    "lon": 29.6122
+  },
+  "sile_agva": {
+    "name": "Ağva, Şile",
+    "neighborhood": "Ağva",
+    "district": "Şile",
+    "lat": 41.1356,
+    "lon": 29.8492
+  },
+  "tuzla_tuzla_sahil": {
+    "name": "Tuzla Sahil, Tuzla",
+    "neighborhood": "Tuzla Sahil",
+    "district": "Tuzla",
+    "lat": 40.8167,
+    "lon": 29.3014
+  },
+  "tuzla_tepeoren": {
+    "name": "Tepeören, Tuzla",
+    "neighborhood": "Tepeören",
+    "district": "Tuzla",
+    "lat": 40.9039,
+    "lon": 29.3583
+  },
+  "umraniye_umraniye_carsi": {
+    "name": "Ümraniye Çarşı, Ümraniye",
+    "neighborhood": "Ümraniye Çarşı",
+    "district": "Ümraniye",
+    "lat": 41.0256,
+    "lon": 29.0972
+  },
+  "umraniye_cakmak": {
+    "name": "Çakmak, Ümraniye",
+    "neighborhood": "Çakmak",
+    "district": "Ümraniye",
+    "lat": 41.0156,
+    "lon": 29.1242
+  },
+  "uskudar_altunizade": {
+    "name": "Altunizade, Üsküdar",
+    "neighborhood": "Altunizade",
+    "district": "Üsküdar",
+    "lat": 41.0217,
+    "lon": 29.0467
+  },
+  "uskudar_cengelkoy": {
+    "name": "Çengelköy, Üsküdar",
+    "neighborhood": "Çengelköy",
+    "district": "Üsküdar",
+    "lat": 41.0507,
+    "lon": 29.0542
+  },
+  "arnavutkoy": {
+    "name": "Arnavutköy",
     "ambiguous": true,
     "options": [
-      "Moda, Kadıköy",
-      "Fenerbahçe, Kadıköy",
-      "Suadiye, Kadıköy"
+      "Arnavutköy Merkez, Arnavutköy",
+      "Hadımköy, Arnavutköy"
+    ]
+  },
+  "avcilar": {
+    "name": "Avcılar",
+    "ambiguous": true,
+    "options": [
+      "Avcılar Merkez, Avcılar",
+      "Ambarlı, Avcılar"
+    ]
+  },
+  "bagcilar": {
+    "name": "Bağcılar",
+    "ambiguous": true,
+    "options": [
+      "Güneşli, Bağcılar",
+      "Kirazlı, Bağcılar"
+    ]
+  },
+  "bahcelievler": {
+    "name": "Bahçelievler",
+    "ambiguous": true,
+    "options": [
+      "Şirinevler, Bahçelievler",
+      "Yenibosna, Bahçelievler"
+    ]
+  },
+  "bakirkoy": {
+    "name": "Bakırköy",
+    "ambiguous": true,
+    "options": [
+      "Ataköy, Bakırköy",
+      "Yeşilköy, Bakırköy"
+    ]
+  },
+  "basaksehir": {
+    "name": "Başakşehir",
+    "ambiguous": true,
+    "options": [
+      "Başakşehir Merkez, Başakşehir",
+      "Kayaşehir, Başakşehir"
+    ]
+  },
+  "bayrampasa": {
+    "name": "Bayrampaşa",
+    "ambiguous": true,
+    "options": [
+      "Kocatepe, Bayrampaşa",
+      "Yıldırım, Bayrampaşa"
     ]
   },
   "besiktas": {
@@ -48,7 +648,261 @@
     "ambiguous": true,
     "options": [
       "Levent, Beşiktaş",
-      "Bebek, Beşiktaş"
+      "Bebek, Beşiktaş",
+      "Etiler, Beşiktaş",
+      "Ortaköy, Beşiktaş"
+    ]
+  },
+  "beylikduzu": {
+    "name": "Beylikdüzü",
+    "ambiguous": true,
+    "options": [
+      "Büyükşehir, Beylikdüzü",
+      "Gürpınar, Beylikdüzü"
+    ]
+  },
+  "beyoglu": {
+    "name": "Beyoğlu",
+    "ambiguous": true,
+    "options": [
+      "Taksim, Beyoğlu",
+      "Karaköy, Beyoğlu"
+    ]
+  },
+  "buyukcekmece": {
+    "name": "Büyükçekmece",
+    "ambiguous": true,
+    "options": [
+      "Mimaroba, Büyükçekmece",
+      "Kumburgaz, Büyükçekmece"
+    ]
+  },
+  "catalca": {
+    "name": "Çatalca",
+    "ambiguous": true,
+    "options": [
+      "Çatalca Merkez, Çatalca",
+      "Binkılıç, Çatalca"
+    ]
+  },
+  "esenler": {
+    "name": "Esenler",
+    "ambiguous": true,
+    "options": [
+      "Atışalanı, Esenler",
+      "Dörtyol, Esenler"
+    ]
+  },
+  "esenyurt": {
+    "name": "Esenyurt",
+    "ambiguous": true,
+    "options": [
+      "Esenyurt Merkez, Esenyurt",
+      "Haramidere, Esenyurt"
+    ]
+  },
+  "eyupsultan": {
+    "name": "Eyüpsultan",
+    "ambiguous": true,
+    "options": [
+      "Eyüp Merkez, Eyüpsultan",
+      "Göktürk, Eyüpsultan"
+    ]
+  },
+  "fatih": {
+    "name": "Fatih",
+    "ambiguous": true,
+    "options": [
+      "Sultanahmet, Fatih",
+      "Aksaray, Fatih"
+    ]
+  },
+  "gaziosmanpasa": {
+    "name": "Gaziosmanpaşa",
+    "ambiguous": true,
+    "options": [
+      "Gaziosmanpaşa Merkez, Gaziosmanpaşa",
+      "Küçükköy, Gaziosmanpaşa"
+    ]
+  },
+  "gungoren": {
+    "name": "Güngören",
+    "ambiguous": true,
+    "options": [
+      "Merter, Güngören",
+      "Tozkoparan, Güngören"
+    ]
+  },
+  "kagithane": {
+    "name": "Kağıthane",
+    "ambiguous": true,
+    "options": [
+      "Çağlayan, Kağıthane",
+      "Seyrantepe, Kağıthane"
+    ]
+  },
+  "kucukcekmece": {
+    "name": "Küçükçekmece",
+    "ambiguous": true,
+    "options": [
+      "Halkalı, Küçükçekmece",
+      "Sefaköy, Küçükçekmece"
+    ]
+  },
+  "sariyer": {
+    "name": "Sarıyer",
+    "ambiguous": true,
+    "options": [
+      "Maslak, Sarıyer",
+      "İstinye, Sarıyer"
+    ]
+  },
+  "silivri": {
+    "name": "Silivri",
+    "ambiguous": true,
+    "options": [
+      "Silivri Merkez, Silivri",
+      "Selimpaşa, Silivri"
+    ]
+  },
+  "sultangazi": {
+    "name": "Sultangazi",
+    "ambiguous": true,
+    "options": [
+      "Sultançiftliği, Sultangazi",
+      "Cebeci, Sultangazi"
+    ]
+  },
+  "sisli": {
+    "name": "Şişli",
+    "ambiguous": true,
+    "options": [
+      "Mecidiyeköy, Şişli",
+      "Nişantaşı, Şişli"
+    ]
+  },
+  "zeytinburnu": {
+    "name": "Zeytinburnu",
+    "ambiguous": true,
+    "options": [
+      "Kazlıçeşme, Zeytinburnu",
+      "Cevizlibağ, Zeytinburnu"
+    ]
+  },
+  "adalar": {
+    "name": "Adalar",
+    "ambiguous": true,
+    "options": [
+      "Büyükada, Adalar",
+      "Heybeliada, Adalar"
+    ]
+  },
+  "atasehir": {
+    "name": "Ataşehir",
+    "ambiguous": true,
+    "options": [
+      "Batı Ataşehir, Ataşehir",
+      "İçerenköy, Ataşehir"
+    ]
+  },
+  "beykoz": {
+    "name": "Beykoz",
+    "ambiguous": true,
+    "options": [
+      "Kavacık, Beykoz",
+      "Paşabahçe, Beykoz"
+    ]
+  },
+  "cekmekoy": {
+    "name": "Çekmeköy",
+    "ambiguous": true,
+    "options": [
+      "Madenler, Çekmeköy",
+      "Taşdelen, Çekmeköy"
+    ]
+  },
+  "kadikoy": {
+    "name": "Kadıköy",
+    "ambiguous": true,
+    "options": [
+      "Moda, Kadıköy",
+      "Fenerbahçe, Kadıköy",
+      "Suadiye, Kadıköy",
+      "Caddebostan, Kadıköy",
+      "Bostancı, Kadıköy",
+      "Acıbadem, Kadıköy"
+    ]
+  },
+  "kartal": {
+    "name": "Kartal",
+    "ambiguous": true,
+    "options": [
+      "Kartal Merkez, Kartal",
+      "Soğanlık, Kartal"
+    ]
+  },
+  "maltepe": {
+    "name": "Maltepe",
+    "ambiguous": true,
+    "options": [
+      "Küçükyalı, Maltepe",
+      "Altayçeşme, Maltepe"
+    ]
+  },
+  "pendik": {
+    "name": "Pendik",
+    "ambiguous": true,
+    "options": [
+      "Pendik Merkez, Pendik",
+      "Kurtköy, Pendik"
+    ]
+  },
+  "sancaktepe": {
+    "name": "Sancaktepe",
+    "ambiguous": true,
+    "options": [
+      "Sancaktepe Merkez, Sancaktepe",
+      "Samandıra, Sancaktepe"
+    ]
+  },
+  "sultanbeyli": {
+    "name": "Sultanbeyli",
+    "ambiguous": true,
+    "options": [
+      "Sultanbeyli Merkez, Sultanbeyli",
+      "Mecidiye, Sultanbeyli"
+    ]
+  },
+  "sile": {
+    "name": "Şile",
+    "ambiguous": true,
+    "options": [
+      "Şile Merkez, Şile",
+      "Ağva, Şile"
+    ]
+  },
+  "tuzla": {
+    "name": "Tuzla",
+    "ambiguous": true,
+    "options": [
+      "Tuzla Sahil, Tuzla",
+      "Tepeören, Tuzla"
+    ]
+  },
+  "umraniye": {
+    "name": "Ümraniye",
+    "ambiguous": true,
+    "options": [
+      "Ümraniye Çarşı, Ümraniye",
+      "Çakmak, Ümraniye"
+    ]
+  },
+  "uskudar": {
+    "name": "Üsküdar",
+    "ambiguous": true,
+    "options": [
+      "Altunizade, Üsküdar",
+      "Çengelköy, Üsküdar"
     ]
   }
 }

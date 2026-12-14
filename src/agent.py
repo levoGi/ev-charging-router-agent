@@ -19,10 +19,10 @@ from src.tools import (
     update_user_profile,
 )
 
-load_dotenv()
+load_dotenv(override=True)
 
 SYSTEM_PROMPT = f"""
-You are an EV Charging Station Routing Assistant in Istanbul (Kadıköy & Beşiktaş).
+You are an EV Charging Station Routing Assistant covering all 39 districts of Istanbul.
 
 WORKFLOW (FOLLOW IN ORDER):
 1. USER PROFILE: If the user mentions a user ID (like U-001 or U-002), call `get_user_profile` first.
@@ -183,41 +183,65 @@ def _free_vram_mb() -> int | None:
         return None
 
 
-def _pulled_ollama_models(base_url: str) -> set[str]:
-    """Query Ollama /api/tags for locally pulled model names."""
+def _pulled_ollama_models(base_url: str, timeout: float = 1.5) -> tuple[bool, set[str]]:
+    """Query Ollama /api/tags. Returns (reachable, model_names)."""
     root = base_url.rstrip("/")
     if root.endswith("/v1"):
         root = root[:-3]
     try:
-        with urllib.request.urlopen(f"{root}/api/tags", timeout=2) as resp:
+        with urllib.request.urlopen(f"{root}/api/tags", timeout=timeout) as resp:
             data = json.loads(resp.read().decode("utf-8"))
-        return {m.get("name", "") for m in data.get("models", [])}
+        return True, {m.get("name", "") for m in data.get("models", [])}
     except Exception:
-        return set()
+        return False, set()
 
 
-def select_model(preferred: str | None = None, base_url: str = "http://localhost:11434/v1") -> tuple[str, str]:
-    """Pick GPU vs CPU model automatically unless explicitly specified."""
+def _resolve_endpoint_and_model(
+    preferred: str | None = None, base_url: str = "http://localhost:11434/v1"
+) -> tuple[str, str, str]:
+    """Return (base_url, model, reason). Falls back from unreachable LAN Ollama to localhost."""
+    local_url = "http://localhost:11434/v1"
+    is_remote_ollama = ":11434" in base_url and not any(h in base_url for h in ("localhost", "127.0.0.1"))
+    fallback_note = ""
+
+    if is_remote_ollama:
+        reachable, pulled = _pulled_ollama_models(base_url, timeout=1.5)
+        if not reachable:
+            base_url = local_url
+            fallback_note = " (main PC unreachable, fell back to localhost)"
+            _, pulled = _pulled_ollama_models(base_url, timeout=1.5)
+    else:
+        _, pulled = _pulled_ollama_models(base_url, timeout=1.5)
+
     if preferred and preferred.lower() != "auto":
-        return preferred, "manual override"
+        return base_url, preferred, f"manual override{fallback_note}"
     env_model = os.getenv("OLLAMA_MODEL", "auto").strip()
     if env_model and env_model.lower() != "auto":
-        return env_model, "configured in .env"
+        if not fallback_note or env_model in pulled:
+            return base_url, env_model, f"configured in .env{fallback_note}"
+        fallback_note += f", '{env_model}' not pulled locally"
+
+    if is_remote_ollama and not fallback_note:
+        for preferred_remote in ("qwen2.5:14b", "qwen2.5:7b", "qwen3:14b", "qwen2.5:3b"):
+            if preferred_remote in pulled:
+                return base_url, preferred_remote, f"Remote GPU host ({base_url})"
+        if pulled:
+            return base_url, sorted(pulled)[0], f"Remote host ({base_url})"
 
     free_mb = _free_vram_mb()
-    pulled = _pulled_ollama_models(base_url)
+    local_base = "qwen2.5:7b" if ("qwen2.5:7b" in pulled or not pulled) else "qwen2.5:3b"
     if free_mb is not None and free_mb >= 5000 and "qwen2.5:7b" in pulled:
-        return "qwen2.5:7b", f"GPU mode ({free_mb} MB free VRAM)"
+        return base_url, "qwen2.5:7b", f"GPU mode ({free_mb} MB free VRAM){fallback_note}"
     if free_mb is not None and free_mb >= 5000:
-        return "qwen2.5:3b", f"CPU/light mode ({free_mb} MB VRAM, qwen2.5:7b not pulled)"
+        return base_url, local_base, f"CPU/light mode ({free_mb} MB VRAM, qwen2.5:7b not pulled){fallback_note}"
     vram_note = f"{free_mb} MB free VRAM" if free_mb is not None else "no NVIDIA GPU"
-    return "qwen2.5:3b", f"CPU mode ({vram_note})"
+    return base_url, local_base, f"CPU mode ({vram_note}){fallback_note}"
 
 
 class EVRoutingAgent:
     def __init__(self, model: str | None = None, base_url: str | None = None, max_iterations: int = 8):
-        self.base_url = base_url or os.getenv("OLLAMA_BASE_URL", "http://localhost:11434/v1")
-        self.model, self.model_reason = select_model(model, self.base_url)
+        configured_url = base_url or os.getenv("OLLAMA_BASE_URL", "http://localhost:11434/v1")
+        self.base_url, self.model, self.model_reason = _resolve_endpoint_and_model(model, configured_url)
         self.client = OpenAI(base_url=self.base_url, api_key=os.getenv("OPENAI_API_KEY", "ollama"))
         self.max_iterations = max_iterations
         self.reset_state()

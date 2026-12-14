@@ -4,7 +4,7 @@
   "data_source": "synthetic (data/generate_data.py)",
   "snapshot_time": "2026-11-30T12:00:00+00:00",
   "generated_by": "data/generate_data.py (deterministic, no randomness)",
-  "coverage": "Istanbul - Kadıköy (Moda, Fenerbahçe, Suadiye) and Beşiktaş (Levent, Bebek)",
+  "coverage": "Istanbul - all 39 districts (84 neighborhoods)",
   "coordinate_system": "WGS84 decimal degrees",
   "units": {
     "power_kw": "kilowatt (rated max output)",

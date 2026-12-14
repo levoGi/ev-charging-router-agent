@@ -44,7 +44,7 @@ WEIGHTS = {
 KNOWN_CONNECTORS = {"ccs2": "CCS2", "ccs": "CCS2", "type2": "Type 2", "chademo": "CHAdeMO", "type1": "Type 1", "j1772": "Type 1", "gbt": "GB/T"}
 
 # Rough bounding box of the covered Istanbul area for coordinate input.
-COVERAGE_BBOX = {"lat_min": 40.90, "lat_max": 41.15, "lon_min": 28.95, "lon_max": 29.15}
+COVERAGE_BBOX = {"lat_min": 40.80, "lat_max": 41.45, "lon_min": 27.95, "lon_max": 29.95}
 
 PROFILE_FIELD_RULES = {
     "vehicle_connector": set(KNOWN_CONNECTORS.values()),
