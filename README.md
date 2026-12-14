@@ -34,6 +34,13 @@ Single-agent LLM assistant that recommends electric vehicle charging stations in
    python data/generate_data.py
    ```
 
+## Running the Live Demo UI
+
+- **Interactive web demo (requires Ollama running or cloud endpoint in `.env`):**
+  ```bash
+  streamlit run app.py
+  ```
+
 ## Running Tests & Evaluation
 
 - **Unit tests (no LLM / Ollama required):**
