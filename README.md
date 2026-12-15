@@ -24,7 +24,6 @@ Single-agent LLM assistant that recommends electric vehicle charging stations in
 3. **Start Ollama & pull the local model**
    Install Ollama from https://ollama.com, ensure it is running (`ollama serve`), and pull the default model:
    ```bash
-   ollama pull qwen2.5:3b
    ollama pull qwen2.5:7b
    ```
    *(~1.9 GB, no thinking-token overhead, reliable tool calling on CPU. Or set a free Groq/Gemini OpenAI-compatible endpoint in `.env` for faster runs.)*
