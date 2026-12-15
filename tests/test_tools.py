@@ -41,14 +41,15 @@ class TestDistanceAndLocation(BaseDataTest):
         self.assertEqual(tools.resolve_location("Beşiktaş")["status"], "ambiguous")
         self.assertEqual(tools.resolve_location("Moda, Kadıköy")["status"], "resolved")
         self.assertEqual(tools.resolve_location("Moda")["location"]["name"], "Moda, Kadıköy")
-        self.assertEqual(tools.resolve_location("Bakırköy")["status"], "not_found")
+        self.assertEqual(tools.resolve_location("Bakırköy")["status"], "ambiguous")
+        self.assertEqual(tools.resolve_location("Ankara")["status"], "not_found")
         self.assertEqual(tools.resolve_location("Istanbul")["status"], "missing")
 
     def test_resolve_location_coordinates(self):
         res = tools.resolve_location("40.9801, 29.0254")
         self.assertEqual(res["status"], "resolved")
         self.assertEqual(res["location"]["source"], "user_coordinates")
-        self.assertEqual(tools.resolve_location("41.0000, 28.5000")["status"], "out_of_coverage")
+        self.assertEqual(tools.resolve_location("39.9334, 32.8597")["status"], "out_of_coverage")
         self.assertEqual(tools.resolve_location("999.0, 29.0")["status"], "invalid")
 
 
@@ -85,8 +86,8 @@ class TestSearchAndRanking(BaseDataTest):
 
     def test_radius_cap_enforced(self):
         bebek = tools.resolve_location("Bebek, Beşiktaş")["location"]
-        res = tools.search_and_rank_stations(bebek["lat"], bebek["lon"], "Type 1", radius_km=50.0)
-        self.assertEqual(res["search_radius_km"], 15.0)
+        res = tools.search_and_rank_stations(bebek["lat"], bebek["lon"], "Type 1", radius_km=120.0)
+        self.assertEqual(res["search_radius_km"], 60.0)
         self.assertTrue(res["search_exhausted"])
         self.assertEqual(res["candidate_count"], 0)
 
@@ -119,10 +120,11 @@ class TestGuardsAndFaults(BaseDataTest):
     def test_schema_strips_unlisted_args(self):
         agent = EVRoutingAgent()
         loc_res = agent._execute_tool("resolve_location", json.dumps({"query": "Bebek, Beşiktaş"}), "Bebek")
+        agent.state["vehicle_socket_type"] = "CHAdeMO"
         bebek = loc_res["location"]
         args = json.dumps({"lat": bebek["lat"], "lon": bebek["lon"], "connector_type": "CHAdeMO", "radius_km": 99, "max_radius_km": 100})
         res = agent._execute_tool("search_and_rank_stations", args, "search everywhere")
-        self.assertEqual(res["search_radius_km"], 15.0)
+        self.assertEqual(res["search_radius_km"], 60.0)
 
     def test_tool_failure_captured_cleanly(self):
         agent = EVRoutingAgent()
@@ -130,6 +132,28 @@ class TestGuardsAndFaults(BaseDataTest):
         res = agent._execute_tool("resolve_location", json.dumps({"query": "Moda, Kadıköy"}), "Moda")
         self.assertEqual(res["status"], "tool_error")
         self.assertEqual(len(agent.state["tool_errors"]), 1)
+
+    def test_auto_expand_and_plus_5km_window(self):
+        agent = EVRoutingAgent()
+        loc_res = agent._execute_tool("resolve_location", json.dumps({"query": "Binkılıç, Çatalca"}), "Binkılıç")
+        agent.state["vehicle_socket_type"] = "CCS2"
+        lat, lon = loc_res["location"]["lat"], loc_res["location"]["lon"]
+        res = agent._execute_tool("search_and_rank_stations", json.dumps({"lat": lat, "lon": lon, "connector_type": "CCS2", "radius_km": 3.0}), "Binkılıç")
+        self.assertEqual(res["search_radius_km"], 60.0)
+        self.assertGreaterEqual(res["candidate_count"], 1)
+        closest = min(c["distance_km"] for c in res["candidates"])
+        self.assertTrue(all(c["distance_km"] <= closest + 5.0 for c in res["candidates"]))
+
+    def test_battery_reachability_and_insufficient_flag(self):
+        agent = EVRoutingAgent()
+        loc_res = agent._execute_tool("resolve_location", json.dumps({"query": "Suadiye, Kadıköy"}), "Suadiye")
+        agent.state["vehicle_socket_type"] = "CCS2"
+        agent.set_battery_level(0)  # 0 km range -> cannot reach ST-003 (0.13 km)
+        lat, lon = loc_res["location"]["lat"], loc_res["location"]["lon"]
+        res = agent._execute_tool("search_and_rank_stations", json.dumps({"lat": lat, "lon": lon, "connector_type": "CCS2", "radius_km": 3.0}), "Suadiye")
+        self.assertEqual(res["candidate_count"], 0)
+        self.assertTrue(res["battery_insufficient"])
+        self.assertTrue(agent.state["battery_insufficient"])
 
 
 if __name__ == "__main__":

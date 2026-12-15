@@ -13,6 +13,7 @@ from openai import OpenAI
 from src.tools import (
     DEFAULT_RADIUS_KM,
     MAX_RADIUS_KM,
+    canonical_connector,
     get_user_profile,
     resolve_location,
     search_and_rank_stations,
@@ -26,9 +27,9 @@ You are an EV Charging Station Routing Assistant covering all 39 districts of Is
 
 WORKFLOW (FOLLOW IN ORDER):
 1. USER PROFILE: If the user mentions a user ID (like U-001 or U-002), call `get_user_profile` first.
-2. LOCATION: Call `resolve_location` for any place name or `lat, lon` coordinates. Never invent coordinates.
+2. LOCATION: Call `resolve_location` for any place name or `lat, lon` coordinates. If the user mentions a new or different location in a follow-up turn, ALWAYS call `resolve_location` again before searching. Never invent coordinates.
 3. CLARIFY IF MISSING: If location is missing, ambiguous, or out_of_coverage, OR if `connector_type` is unknown (not in message and not in profile), ask a concise clarifying question and stop.
-4. SEARCH & EXPAND: Call `search_and_rank_stations` starting at `radius_km={DEFAULT_RADIUS_KM}`. If `suggested_next_radius_km` is returned (0 candidates, or <2 when alternatives are requested), call `search_and_rank_stations` again with that `suggested_next_radius_km` (max {MAX_RADIUS_KM} km).
+4. SEARCH & EXPAND: Call `search_and_rank_stations` starting at `radius_km={DEFAULT_RADIUS_KM}`. It automatically expands across Istanbul (`3.0 -> 6.0 -> 10.0 -> 15.0 -> 30.0 -> {MAX_RADIUS_KM} km`) if no chargers are nearby, keeping results within +5 km of the closest charger.
 5. OVERRIDES & MIN POWER: Temporary chat requests ("cheapest", "closest", "in a rush", "fastest") override profile `priority`. If a minimum kW is requested (e.g. "at least 150 kW"), pass `min_power_kw`.
 
 RULES:
@@ -126,7 +127,7 @@ _ALLOWED_ARGS = {
 }
 
 _CONFIRM_RE = re.compile(
-    r"\b(yes|yeah|yep|confirm|confirmed|save it|save my|update it|update my|go ahead|please do|evet|onayla|kaydet)\b",
+    r"\b(yes|yeah|yep|confirm|confirmed|expand|save it|save my|update it|update my|go ahead|please do|evet|onayla|kaydet)\b",
     re.IGNORECASE,
 )
 _USER_ID_RE = re.compile(r"\b(U-\d{3,})\b", re.IGNORECASE)
@@ -134,6 +135,7 @@ _PRICE_OVERRIDE_RE = re.compile(r"\b(cheap|cheapest|budget|low price|affordable)
 _DIST_OVERRIDE_RE = re.compile(r"\b(closest|nearest|rush|hurry|quickest)\b", re.IGNORECASE)
 _SPEED_OVERRIDE_RE = re.compile(r"\b(fastest|high power|150\s*kw|180\s*kw)\b", re.IGNORECASE)
 _MIN_KW_RE = re.compile(r"(?:at least|minimum|min|>=)\s*(\d{2,3})\s*kw", re.IGNORECASE)
+_CONNECTOR_RE = re.compile(r"\b(ccs\s*2|ccs|type\s*2|type\s*1|chademo|j1772|gb\s*/?\s*t)\b", re.IGNORECASE)
 _VALID_STATUSES = (
     "Status: Suitable station found",
     "Status: Additional information required",
@@ -252,16 +254,34 @@ class EVRoutingAgent:
             "location": None,
             "vehicle_socket_type": None,
             "current_request": None,
+            "mentioned_user_id": None,
             "historical_preferences": None,
             "candidate_stations": [],
             "rejection_reasons": [],
             "pending_profile_update": None,
             "profile_updated": False,
+            "confirmed_max_radius_km": 15.0,
+            "pending_radius_km": None,
+            "battery_pct": None,
+            "max_reachable_km": None,
+            "battery_insufficient": False,
+            "nearest_compatible_km": None,
+            "roadside_help_requested": False,
             "tool_calls": [],
             "tool_errors": [],
             "step_counter": 0,
             "total_tokens": 0,
         }
+
+    def set_battery_level(self, battery_pct: float | None, full_range_km: float = 300.0) -> None:
+        """Set current battery % and compute reachable straight-line range."""
+        if battery_pct is None:
+            self.state["battery_pct"] = None
+            self.state["max_reachable_km"] = None
+        else:
+            pct = max(0.0, min(100.0, float(battery_pct)))
+            self.state["battery_pct"] = pct
+            self.state["max_reachable_km"] = round((pct / 100.0) * full_range_km, 2)
 
     def _prefetch_profile_if_mentioned(self, user_message: str) -> None:
         """If user_id is in the prompt and not loaded yet, fetch it into state & context."""
@@ -271,6 +291,7 @@ class EVRoutingAgent:
         if not m:
             return
         uid = m.group(1).upper()
+        self.state["mentioned_user_id"] = uid
         try:
             res = get_user_profile(uid)
         except Exception as e:
@@ -298,10 +319,26 @@ class EVRoutingAgent:
         allowed = _ALLOWED_ARGS[fn_name]
         fn_args = {k: v for k, v in parsed.items() if k in allowed}
 
-        # Guard 1: block search if location has not been resolved yet (prevents hallucinated coords).
+        # Guard 0: block get_user_profile if the user never provided a user ID.
+        if fn_name == "get_user_profile":
+            if self.state["mentioned_user_id"] is None:
+                msg = (
+                    "User did NOT provide a user ID. Do NOT assume 'U-001'; proceed with their location and connector."
+                    if self.state["vehicle_socket_type"]
+                    else "User did NOT provide a user ID. Do NOT assume 'U-001'. Ask the user for their vehicle connector type (CCS2, Type 2, or CHAdeMO)."
+                )
+                return {"status": "error", "message": msg}
+            fn_args["user_id"] = self.state["mentioned_user_id"]
+
+        # Guard 1: block search if location or vehicle connector has not been provided yet.
         if fn_name == "search_and_rank_stations":
             if self.state["location"] is None:
                 return {"status": "error", "message": "Location is not resolved. Ask the user for their location or call resolve_location first."}
+            if self.state["vehicle_socket_type"] is None:
+                return {"status": "error", "message": "Vehicle connector type is unknown. Do NOT guess CCS2; ask the user for their connector type (CCS2, Type 2, or CHAdeMO)."}
+            cap = float(MAX_RADIUS_KM)
+            if float(fn_args.get("radius_km", DEFAULT_RADIUS_KM)) > cap:
+                fn_args["radius_km"] = cap
             fn_args["lat"] = self.state["location"]["lat"]
             fn_args["lon"] = self.state["location"]["lon"]
 
@@ -324,6 +361,8 @@ class EVRoutingAgent:
                 mkw = _MIN_KW_RE.search(user_message)
                 if mkw:
                     fn_args["min_power_kw"] = float(mkw.group(1))
+            if self.state["max_reachable_km"] is not None:
+                fn_args["max_reachable_km"] = self.state["max_reachable_km"]
 
         # Guard 2: code-enforced profile-update confirmation.
         if fn_name == "update_user_profile":
@@ -334,6 +373,15 @@ class EVRoutingAgent:
 
         try:
             result = tool_fn(**fn_args)
+            # Auto-expand step-by-step across Istanbul if 0 candidates are nearby (unless battery is insufficient).
+            while (
+                fn_name == "search_and_rank_stations"
+                and result.get("candidate_count", 0) == 0
+                and not result.get("battery_insufficient")
+                and result.get("suggested_next_radius_km") is not None
+            ):
+                fn_args["radius_km"] = result["suggested_next_radius_km"]
+                result = tool_fn(**fn_args)
         except Exception as e:
             err = {"tool": fn_name, "error": str(e)}
             self.state["tool_errors"].append(err)
@@ -341,14 +389,28 @@ class EVRoutingAgent:
 
         self.state["tool_calls"].append({"tool": fn_name, "args": fn_args, "status": result.get("status")})
 
-        if fn_name == "resolve_location" and result.get("status") == "resolved":
-            self.state["location"] = result["location"]
+        if fn_name == "resolve_location":
+            if result.get("status") == "resolved":
+                self.state["location"] = result["location"]
+                self.state["confirmed_max_radius_km"] = 15.0
+                self.state["pending_radius_km"] = None
+            else:
+                self.state["location"] = None
+                self.state["candidate_stations"] = []
+                self.state["confirmed_max_radius_km"] = 15.0
+                self.state["pending_radius_km"] = None
         elif fn_name == "get_user_profile" and result.get("status") == "found":
             self.state["historical_preferences"] = result
             self.state["vehicle_socket_type"] = result.get("vehicle_connector")
         elif fn_name == "search_and_rank_stations" and "candidates" in result:
             self.state["candidate_stations"] = result["candidates"]
             self.state["rejection_reasons"] = result.get("excluded", [])
+            self.state["battery_insufficient"] = bool(result.get("battery_insufficient"))
+            self.state["nearest_compatible_km"] = result.get("nearest_compatible_km")
+            if result.get("confirmation_required"):
+                self.state["pending_radius_km"] = result.get("suggested_next_radius_km")
+            elif result["candidates"]:
+                self.state["pending_radius_km"] = None
         elif fn_name == "update_user_profile":
             if result.get("status") == "pending_confirmation":
                 self.state["pending_profile_update"] = result.get("proposed_updates")
@@ -367,6 +429,18 @@ class EVRoutingAgent:
             status = "Status: Suitable station found"
             if self.state["candidate_stations"][0]["station_id"] not in reply or "2026-11" not in reply:
                 reply = f"{reply}\n\n{_format_candidates_block(self.state['candidate_stations'])}"
+        elif self.state.get("battery_insufficient"):
+            status = "Status: No suitable station under the specified conditions"
+            reach = self.state.get("max_reachable_km")
+            nearest = self.state.get("nearest_compatible_km")
+            note = (
+                f"Battery Alert: With ~{reach} km estimated range, the nearest compatible charger "
+                f"({nearest} km away) is out of reach. You can request roadside assistance below."
+                if nearest is not None
+                else f"Battery Alert: Estimated range ({reach} km) is insufficient to reach any compatible charger. You can request roadside assistance below."
+            )
+            if "roadside" not in reply.lower():
+                reply = f"{reply}\n\n{note}" if reply else note
         elif self.state["location"] is None or (
             self.state["vehicle_socket_type"] is None
             and not any(t["tool"] == "search_and_rank_stations" for t in self.state["tool_calls"])
@@ -384,6 +458,16 @@ class EVRoutingAgent:
         start_time = time.time()
         self.messages.append({"role": "user", "content": user_message})
         self.state["current_request"] = user_message
+        if self.state["pending_radius_km"] is not None:
+            pending_r = self.state["pending_radius_km"]
+            if _CONFIRM_RE.search(user_message) or f"{int(pending_r)}" in user_message:
+                self.state["confirmed_max_radius_km"] = pending_r
+                self.state["pending_radius_km"] = None
+            else:
+                self.state["pending_radius_km"] = None
+        conn_match = _CONNECTOR_RE.search(user_message)
+        if conn_match:
+            self.state["vehicle_socket_type"] = canonical_connector(conn_match.group(1))
         self._prefetch_profile_if_mentioned(user_message)
         steps_this_turn = 0
 

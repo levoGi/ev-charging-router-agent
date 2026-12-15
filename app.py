@@ -21,7 +21,7 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 from src.agent import EVRoutingAgent  # noqa: E402
-from src.tools import DATA_DISCLAIMER, _load_json  # noqa: E402
+from src.tools import DATA_DISCLAIMER, RADIUS_STEPS_KM, _load_json, search_and_rank_stations  # noqa: E402
 
 # ---------------------------------------------------------------------------
 # Page Config & Styling
@@ -105,14 +105,54 @@ def infer_active_connector(state: dict[str, Any]) -> str | None:
 
 def init_session() -> None:
     """Initialise persistent agent and chat state in Streamlit session_state."""
-    if "agent" not in st.session_state:
+    if "agent" not in st.session_state or not hasattr(st.session_state.agent, "set_battery_level"):
         st.session_state.agent = EVRoutingAgent()
     if "chat_history" not in st.session_state:
         st.session_state.chat_history = []
+    if "battery_pct" not in st.session_state:
+        st.session_state.battery_pct = 80
+    st.session_state.agent.set_battery_level(st.session_state.battery_pct)
+
+
+def _clarification_choices(agent_obj: EVRoutingAgent) -> tuple[str, list[str]]:
+    """Return (prompt_label, options) when the agent asks for additional information."""
+    # 0. Radius expansion confirmation (after 15 km or 30 km)
+    pending_r = agent_obj.state.get("pending_radius_km")
+    if pending_r is not None:
+        return f"Expand search radius to {int(pending_r)} km?", [
+            f"Yes, expand to {int(pending_r)} km",
+            "No, stop here",
+        ]
+
+    # 1. Check if the latest resolve_location tool call returned ambiguous options.
+    for m in reversed(agent_obj.messages):
+        if isinstance(m, dict) and m.get("role") == "tool" and m.get("name") == "resolve_location":
+            try:
+                payload = json.loads(m.get("content", "{}"))
+                if payload.get("status") == "ambiguous" and payload.get("options"):
+                    return "Choose a neighbourhood:", payload["options"]
+            except Exception:
+                pass
+            break
+
+    # 2. Missing / out-of-coverage location
+    if agent_obj.state.get("location") is None:
+        return "Choose a location:", [
+            "Moda, Kadıköy",
+            "Fenerbahçe, Kadıköy",
+            "Levent, Beşiktaş",
+            "Altunizade, Üsküdar",
+            "Mecidiyeköy, Şişli",
+            "Ataköy, Bakırköy",
+        ]
+
+    # 3. Missing vehicle connector
+    return "Choose your vehicle connector:", ["CCS2", "Type 2", "CHAdeMO"]
 
 
 def reset_conversation() -> None:
     st.session_state.agent = EVRoutingAgent()
+    st.session_state.agent.set_battery_level(st.session_state.get("battery_pct", 80))
     st.session_state.chat_history = []
 
 
@@ -167,6 +207,12 @@ def _load_icon_data(filename: str) -> dict[str, Any]:
 def build_map_dataframe(state: dict[str, Any]) -> pd.DataFrame:
     """Build icon-coded map points for user location, ranked chargers, and other chargers."""
     stations = _load_json("stations.json")
+    sockets = _load_json("sockets.json")
+    sockets_by_station: dict[str, list[str]] = {}
+    for sk in sockets:
+        sockets_by_station.setdefault(sk["station_id"], []).append(
+            f"{sk['connector_type']} {sk['power_kw']}kW ({sk['status']})"
+        )
     candidate_ids = {c["station_id"]: c for c in (state.get("candidate_stations") or [])}
     green_icon = _load_icon_data("charger_green_pin.png")
     grey_icon = _load_icon_data("charger_grey_pin.png")
@@ -175,15 +221,16 @@ def build_map_dataframe(state: dict[str, Any]) -> pd.DataFrame:
 
     for st_rec in stations:
         sid = st_rec["station_id"]
+        sock_str = ", ".join(sockets_by_station.get(sid, [])) or "No sockets"
         if sid in candidate_ids:
             rank = candidate_ids[sid]["rank"]
             icon_data = green_icon
             size = 46 if rank == 1 else 38
-            label = f"#{rank} {sid} · {st_rec['name']} ({st_rec['operator']})"
+            label = f"#{rank} {sid} · {st_rec['name']} ({st_rec['operator']})\nSockets: {sock_str}"
         else:
             icon_data = grey_icon
             size = 30
-            label = f"{sid} · {st_rec['name']} ({st_rec['operator']})"
+            label = f"{sid} · {st_rec['name']} ({st_rec['operator']})\nSockets: {sock_str}"
         rows.append(
             {
                 "lat": st_rec["lat"],
@@ -247,7 +294,7 @@ with hdr_left:
     st.title("⚡ EV Charging Station Navigation Assistant")
     st.markdown(
         '<p class="hero-subtitle">'
-        "Istanbul (Kadıköy & Beşiktaş) · Single-Agent LLM Router"
+        "Istanbul (All 39 Districts) · Single-Agent LLM Router"
         "</p>",
         unsafe_allow_html=True,
     )
@@ -268,10 +315,10 @@ with col_chat:
     with chat_container:
         if not st.session_state.chat_history:
             st.info(
-                "Ask for a nearby EV charging station in **Kadıköy** or **Beşiktaş**, "
+                "Ask for a nearby EV charging station anywhere in **Istanbul** (all 39 districts), "
                 "or provide `lat, lon` coordinates (e.g., `I'm U-001 at Moda, Kadıköy. Find the best charger.`)."
             )
-        for msg in st.session_state.chat_history:
+        for msg_idx, msg in enumerate(st.session_state.chat_history):
             with st.chat_message(msg["role"]):
                 if msg["role"] == "assistant":
                     badge = extract_status_badge(msg["content"])
@@ -290,6 +337,31 @@ with col_chat:
                             f"Steps: {m['steps_taken']} · "
                             f"Cumulative Tokens: {m['total_tokens']:,}"
                         )
+                is_last = msg_idx == len(st.session_state.chat_history) - 1
+                if is_last and msg["role"] == "assistant" and state.get("battery_insufficient") and not state.get("roadside_help_requested"):
+                    if st.button("🚨 Call Roadside Assistance (Road Help)", key=f"road_help_chat_{msg_idx}", type="primary"):
+                        state["roadside_help_requested"] = True
+                        loc_name = (state.get("location") or {}).get("name", "your location")
+                        st.session_state.chat_history.append({
+                            "role": "assistant",
+                            "content": (
+                                f"🚑 **Help is on the way! (Simulated Roadside Assistance)**\n"
+                                f"- **Location:** {loc_name}\n"
+                                f"- **Battery Level:** {state.get('battery_pct')}% (~{state.get('max_reachable_km')} km range)\n"
+                                f"- **Nearest Compatible Charger:** {state.get('nearest_compatible_km')} km away (out of range)\n"
+                                "A towing / mobile charging unit has been dispatched to your location."
+                            ),
+                        })
+                        st.rerun()
+                if is_last and msg["role"] == "assistant" and "Status: Additional information required" in msg["content"]:
+                    q_label, choices = _clarification_choices(agent)
+                    st.markdown(f"**{q_label}**")
+                    cols = st.columns(min(len(choices), 3))
+                    for c_idx, opt in enumerate(choices):
+                        if cols[c_idx % len(cols)].button(opt, key=f"clarify_{msg_idx}_{c_idx}", width="stretch"):
+                            with st.spinner("Agent is reasoning and calling tools..."):
+                                send_user_message(opt)
+                            st.rerun()
 
     user_input = st.chat_input("e.g., I'm U-001 at Moda, Kadıköy. Find the best charger...")
     if user_input:
@@ -355,6 +427,73 @@ with col_inspect:
 
     # --- Tab 2: Task State, Tool Calls & Rejection Reasons -----------------
     with tab_state:
+        st.markdown("#### 🔋 Vehicle Battery & Reachability")
+        new_batt = st.slider(
+            "Current Battery Level (%)",
+            min_value=0,
+            max_value=100,
+            value=int(st.session_state.battery_pct),
+            step=1,
+            help="Filters out chargers farther than your estimated reachable range (based on 300 km full-charge range).",
+        )
+        if new_batt != st.session_state.battery_pct:
+            st.session_state.battery_pct = new_batt
+            agent.set_battery_level(new_batt)
+            state["roadside_help_requested"] = False
+            reach = state.get("max_reachable_km")
+            loc_now = state.get("location")
+            conn_now = infer_active_connector(state)
+            if loc_now and conn_now:
+                hist = state.get("historical_preferences") or {}
+                res = None
+                for step_r in RADIUS_STEPS_KM:
+                    res = search_and_rank_stations(
+                        lat=loc_now["lat"],
+                        lon=loc_now["lon"],
+                        connector_type=conn_now,
+                        radius_km=step_r,
+                        priority=hist.get("priority", "balanced"),
+                        preferred_operator=hist.get("preferred_operator"),
+                        preferred_current=hist.get("preferred_current"),
+                        max_reachable_km=reach,
+                    )
+                    if res["candidates"] or res.get("battery_insufficient"):
+                        break
+                if res:
+                    state["candidate_stations"] = res["candidates"]
+                    state["rejection_reasons"] = res.get("excluded", [])
+                    state["battery_insufficient"] = bool(res.get("battery_insufficient"))
+                    state["nearest_compatible_km"] = res.get("nearest_compatible_km")
+            agent.messages.append({
+                "role": "system",
+                "content": f"Battery level updated to {new_batt}% (~{reach} km reachable range).",
+            })
+            st.rerun()
+        st.caption(f"Estimated reachable range: **{state.get('max_reachable_km', 0.0)} km** (300 km full-charge baseline)")
+
+        if state.get("battery_insufficient"):
+            if state.get("roadside_help_requested"):
+                st.success("🚑 Help is on the way! Simulated roadside assistance / towing has been dispatched.")
+            else:
+                st.error(
+                    f"Battery too low ({state.get('battery_pct')}%, ~{state.get('max_reachable_km')} km) "
+                    f"to reach the nearest compatible charger ({state.get('nearest_compatible_km')} km)."
+                )
+                if st.button("🚨 Call Roadside Assistance (Road Help)", key="road_help_tab", type="primary"):
+                    state["roadside_help_requested"] = True
+                    loc_name = (state.get("location") or {}).get("name", "your location")
+                    st.session_state.chat_history.append({
+                        "role": "assistant",
+                        "content": (
+                            f"🚑 **Help is on the way! (Simulated Roadside Assistance)**\n"
+                            f"- **Location:** {loc_name}\n"
+                            f"- **Battery Level:** {state.get('battery_pct')}% (~{state.get('max_reachable_km')} km range)\n"
+                            f"- **Nearest Compatible Charger:** {state.get('nearest_compatible_km')} km away (out of range)\n"
+                            "A towing / mobile charging unit has been dispatched to your location."
+                        ),
+                    })
+                    st.rerun()
+
         st.markdown("#### Current Task State")
         s1, s2 = st.columns(2)
         loc = state.get("location")

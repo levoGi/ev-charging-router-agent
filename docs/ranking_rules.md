@@ -4,8 +4,8 @@ All filtering, distance calculation, and scoring are executed deterministically 
 
 ## 1. Search Radius & Expansion
 - **Initial radius:** `3.0 km`
-- **Incremental expansion:** `3.0 km -> 6.0 km -> 10.0 km -> 15.0 km` when fewer than 2 eligible stations are found.
-- **Hard cap:** `15.0 km` (`MAX_RADIUS_KM`), enforced in Python regardless of LLM arguments.
+- **Incremental expansion:** `3.0 km -> 6.0 km -> 10.0 km -> 15.0 km -> 30.0 km -> 60.0 km` when fewer than 2 eligible stations are found nearby (covering all of Istanbul only when needed).
+- **Hard cap:** `60.0 km` (`MAX_RADIUS_KM`), enforced in Python regardless of LLM arguments.
 
 ## 2. Mandatory Hard Filters (Applied Before Scoring)
 A socket is **excluded** (and logged in `excluded`) if any of the following hold:

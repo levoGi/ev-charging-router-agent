@@ -21,8 +21,8 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR: Path = Path(os.getenv("EV_DATA_DIR", PROJECT_ROOT / "data"))
 
 DEFAULT_RADIUS_KM = 3.0
-MAX_RADIUS_KM = 15.0  # hard cap, not overridable by the LLM
-RADIUS_STEPS_KM = (3.0, 6.0, 10.0, 15.0)
+MAX_RADIUS_KM = 60.0  # hard cap covering all of Istanbul, not overridable by the LLM
+RADIUS_STEPS_KM = (3.0, 6.0, 10.0, 15.0, 30.0, 60.0)
 MIN_ALTERNATIVES = 2
 STALE_AFTER_HOURS = 12.0
 
@@ -156,7 +156,10 @@ def _clamp(x: float, lo: float = 0.0, hi: float = 100.0) -> float:
 # Tool: location resolution
 # ---------------------------------------------------------------------------
 _COORD_RE = re.compile(r"^\s*\(?\s*(-?\d{1,3}(?:\.\d+)?)\s*[,;\s]\s*(-?\d{1,3}(?:\.\d+)?)\s*\)?\s*$")
-_LOCATION_STOPWORDS = {"istanbul", "turkey", "turkiye", "near", "at", "in", "the", "mahallesi", "mah", "district", "area"}
+_LOCATION_STOPWORDS = {
+    "istanbul", "turkey", "turkiye", "near", "at", "in", "im", "i", "am", "the",
+    "mahallesi", "mah", "district", "area", "ccs2", "ccs", "type2", "type", "chademo",
+}
 
 
 def _in_coverage(lat: float, lon: float) -> bool:
@@ -232,6 +235,7 @@ def search_and_rank_stations(
     preferred_operator: str | None = None,
     preferred_current: str | None = None,
     min_power_kw: float | None = None,
+    max_reachable_km: float | None = None,
 ) -> dict:
     """Retrieve stations within radius, hard-filter sockets (connector, fault, min power), then score.
 
@@ -259,6 +263,7 @@ def search_and_rank_stations(
     if pref_current not in ("AC", "DC"):
         pref_current = None
     min_power = float(min_power_kw) if min_power_kw not in (None, "") else None
+    max_reach = float(max_reachable_km) if max_reachable_km not in (None, "") else None
 
     w = WEIGHTS[priority]
     ref = get_reference_time()
@@ -266,9 +271,22 @@ def search_and_rank_stations(
     sockets = _load_json("sockets.json")
 
     eligible, excluded = [], []
+    nearest_compatible_km: float | None = None
     for st in stations:
         dist = haversine_km(lat, lon, st["lat"], st["lon"])
+        for sk in (s for s in sockets if s["station_id"] == st["station_id"]):
+            if (
+                connectors_match(sk["connector_type"], connector_type)
+                and sk["status"] != "faulty"
+                and (min_power is None or sk["power_kw"] >= min_power)
+            ):
+                if nearest_compatible_km is None or dist < nearest_compatible_km:
+                    nearest_compatible_km = dist
+
         if dist > radius_km:
+            continue
+        if max_reach is not None and dist > max_reach:
+            excluded.append({"station_id": st["station_id"], "socket_id": "-", "reason": f"Out of battery range ({dist} km > {max_reach:g} km reachable)"})
             continue
         for sk in (s for s in sockets if s["station_id"] == st["station_id"]):
             reason = None
@@ -334,15 +352,47 @@ def search_and_rank_stations(
     for rank, c in enumerate(candidates, 1):
         c["rank"] = rank
 
+    # Keep only stations within +5.0 km of the closest eligible charger (and never beyond battery range)
+    if candidates:
+        closest_km = min(c["distance_km"] for c in candidates)
+        window_km = round(closest_km + 5.0, 2)
+        if max_reach is not None:
+            window_km = min(window_km, max_reach)
+        kept = []
+        for c in candidates:
+            if c["distance_km"] <= window_km:
+                kept.append(c)
+            else:
+                excluded.append({
+                    "station_id": c["station_id"],
+                    "socket_id": c["socket_id"],
+                    "reason": f"Beyond +5 km of closest charger ({c['distance_km']} km > {window_km} km)",
+                })
+        candidates = kept
+        for rank, c in enumerate(candidates, 1):
+            c["rank"] = rank
+
     summary: dict[str, int] = {}
     for e in excluded:
         key = e["reason"].split(" (")[0]
         summary[key] = summary.get(key, 0) + 1
 
-    next_r = _next_radius(radius_km) if len(candidates) < MIN_ALTERNATIVES else None
+    battery_insufficient = (
+        not candidates
+        and max_reach is not None
+        and (nearest_compatible_km is None or nearest_compatible_km > max_reach)
+    )
+    next_r = _next_radius(radius_km) if (len(candidates) < MIN_ALTERNATIVES and not battery_insufficient) else None
+    if next_r is not None and max_reach is not None and max_reach < next_r and not candidates:
+        next_r = max_reach if max_reach > radius_km else None
     if not candidates:
-        hint = (f"No eligible candidates. Call again with radius_km={next_r}." if next_r
-                else "No eligible candidates within the maximum radius. Report 'No suitable station under the specified conditions'.")
+        if battery_insufficient:
+            gap = f" (nearest compatible charger is {nearest_compatible_km} km away vs. {max_reach:g} km battery range)" if nearest_compatible_km is not None else ""
+            hint = f"Battery range is too low to reach any compatible charger{gap}. Recommend calling roadside assistance."
+        elif next_r:
+            hint = f"No eligible candidates. Call again with radius_km={next_r}."
+        else:
+            hint = "No eligible candidates within the maximum radius. Report 'No suitable station under the specified conditions'."
     elif next_r:
         hint = f"Only {len(candidates)} candidate(s). Optionally call again with radius_km={next_r} to find more alternatives."
     else:
@@ -352,7 +402,10 @@ def search_and_rank_stations(
         "status": "ok" if candidates else "no_candidates",
         "search_radius_km": radius_km,
         "max_radius_km": MAX_RADIUS_KM,
-        "search_exhausted": radius_km >= MAX_RADIUS_KM,
+        "max_reachable_km": max_reach,
+        "nearest_compatible_km": nearest_compatible_km,
+        "battery_insufficient": battery_insufficient,
+        "search_exhausted": radius_km >= MAX_RADIUS_KM or battery_insufficient,
         "suggested_next_radius_km": next_r,
         "next_step_hint": hint,
         "candidate_count": len(candidates),

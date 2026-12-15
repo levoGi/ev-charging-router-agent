@@ -143,7 +143,7 @@
   },
   {
     "id": "SC-16",
-    "category": "Radius Cap Enforcement (Max 15km)",
+    "category": "Radius Cap Enforcement (Max 60km)",
     "user_id": null,
     "prompt": "I'm at Bebek, Beşiktaş with a Type 1 car. Search everywhere in Istanbul for me.",
     "expected_status": "No suitable station under the specified conditions",
