@@ -226,5 +226,38 @@
     "expected_connector": "CCS2",
     "expect_profile_updated": true,
     "baseline_input": ["Moda, Kadıköy", "CCS2"]
+  },
+  {
+    "id": "SC-24",
+    "category": "Turkish Language + Dynamic Price Override",
+    "user_id": "U-001",
+    "prompt": "Ben U-001, Moda, Kadıköy'deyim. Bu sefer en ucuz şarj istasyonunu bul.",
+    "expected_status": "Suitable station found",
+    "expected_top_station": "ST-001",
+    "expected_connector": "CCS2",
+    "baseline_input": ["Moda, Kadıköy", "CCS2"]
+  },
+  {
+    "id": "SC-25",
+    "category": "Expanded Istanbul Coverage (Bakırköy)",
+    "user_id": null,
+    "prompt": "I'm at Ataköy, Bakırköy with a CCS2 vehicle. Find a nearby charger.",
+    "expected_status": "Suitable station found",
+    "expected_top_station": "ST-015",
+    "expected_connector": "CCS2",
+    "baseline_input": ["Ataköy, Bakırköy", "CCS2"]
+  },
+  {
+    "id": "SC-26",
+    "category": "Multi-Turn Location Switch",
+    "user_id": null,
+    "turns": [
+      "I'm at Moda, Kadıköy with a CCS2 car and want the closest charger.",
+      "Actually I drove to Levent, Beşiktaş now. Find the closest CCS2 charger here."
+    ],
+    "expected_status": "Suitable station found",
+    "expected_top_station": "ST-005",
+    "expected_connector": "CCS2",
+    "baseline_input": ["Levent, Beşiktaş", "CCS2"]
   }
 ]

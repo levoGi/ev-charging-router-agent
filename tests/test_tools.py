@@ -8,7 +8,7 @@ import unittest
 from pathlib import Path
 
 from src import tools
-from src.agent import EVRoutingAgent
+from src.agent import EVRoutingAgent, SYSTEM_PROMPT, _extract_connector_from_text, _infer_priority_override
 from src.baseline import run_baseline
 
 
@@ -154,6 +154,32 @@ class TestGuardsAndFaults(BaseDataTest):
         self.assertEqual(res["candidate_count"], 0)
         self.assertTrue(res["battery_insufficient"])
         self.assertTrue(agent.state["battery_insufficient"])
+
+    def test_turkish_overrides_and_connector_parsing(self):
+        self.assertEqual(_infer_priority_override("Bu sefer en ucuz istasyonu bul"), "price")
+        self.assertEqual(_infer_priority_override("Ekonomik bir şarj noktası arıyorum"), "price")
+        self.assertEqual(_infer_priority_override("Acelem var, en yakın çalışan soket"), "distance")
+        self.assertEqual(_infer_priority_override("En hızlı şarj istasyonu hangisi?"), "speed")
+        self.assertIsNone(_infer_priority_override("Yakında çalışan şarj istasyonu var mı?"))
+        self.assertEqual(_extract_connector_from_text("Tip 2 aracım var"), "Type 2")
+        self.assertEqual(_extract_connector_from_text("CCS2 soket kullanıyorum"), "CCS2")
+
+        agent = EVRoutingAgent()
+        loc_res = agent._execute_tool("resolve_location", json.dumps({"query": "Moda, Kadıköy"}), "Moda")
+        agent.state["vehicle_socket_type"] = "CCS2"
+        lat, lon = loc_res["location"]["lat"], loc_res["location"]["lon"]
+        res = agent._execute_tool(
+            "search_and_rank_stations",
+            json.dumps({"lat": lat, "lon": lon, "connector_type": "CCS2", "radius_km": 3.0}),
+            "Moda'dayım, en az 150 kW hızlı şarj lazım",
+        )
+        self.assertEqual([c["station_id"] for c in res["candidates"]], ["ST-002"])
+
+    def test_system_prompt_contains_core_rules(self):
+        self.assertIn("BATTERY RANGE", SYSTEM_PROMPT)
+        self.assertIn("RESPONSE FORMAT", SYSTEM_PROMPT)
+        self.assertIn("LANGUAGE", SYSTEM_PROMPT)
+        self.assertIn("Do NOT assume a user ID", SYSTEM_PROMPT)
 
 
 if __name__ == "__main__":
