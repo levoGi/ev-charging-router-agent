@@ -155,6 +155,14 @@ class TestGuardsAndFaults(BaseDataTest):
         self.assertTrue(res["battery_insufficient"])
         self.assertTrue(agent.state["battery_insufficient"])
 
+    def test_reserve_spot_updates_counts(self):
+        before = next(s for s in tools._load_json("stations.json") if s["station_id"] == "ST-003")
+        res = tools.reserve_spot("ST-003")
+        self.assertEqual(res["status"], "reserved")
+        self.assertEqual(res["station"]["available_spots"], before["available_spots"] - 1)
+        self.assertEqual(res["station"]["occupied_spots"], before["occupied_spots"] + 1)
+        self.assertEqual(tools.reserve_spot("ST-004")["status"], "faulty")
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -159,11 +159,15 @@ def _format_candidates_block(candidates: list[dict]) -> str:
     for c in candidates[:2]:
         w = c["score_breakdown"]["weights"]
         warn = f" | Warnings: {'; '.join(c['status_warnings'])}" if c["status_warnings"] else ""
+        spot_info = (
+            f", Spots: {c['available_spots']}/{c['total_spots']} free ({(c.get('spot_status') or '').upper()})"
+            if c.get("total_spots") is not None else ""
+        )
         lines.append(
             f"- **#{c['rank']} {c['station_id']} — {c['station_name']}** ({c['district']}, {c['operator']}): "
             f"{c['distance_km']} km (Haversine straight-line), Socket `{c['socket_id']}` "
             f"({c['connector_type']} {c['current_type']}, {c['power_kw']} kW), "
-            f"Status: `{c['status']}` at `{c['status_timestamp']}`{warn}, "
+            f"Status: `{c['status']}` at `{c['status_timestamp']}`{spot_info}{warn}, "
             f"Price: {c['unit_price_tl_per_kwh']} TL/kWh, "
             f"Score: {c['total_score']} (weights: dist={w['distance']}, price={w['price']}, "
             f"power={w['power']}, op={w['operator']}, cur={w['current']})."
@@ -266,6 +270,9 @@ class EVRoutingAgent:
             "max_reachable_km": None,
             "battery_insufficient": False,
             "nearest_compatible_km": None,
+            "closest_faulty_station": None,
+            "pending_full_station": None,
+            "full_station_decided": False,
             "roadside_help_requested": False,
             "tool_calls": [],
             "tool_errors": [],
@@ -397,6 +404,9 @@ class EVRoutingAgent:
             else:
                 self.state["location"] = None
                 self.state["candidate_stations"] = []
+                self.state["closest_faulty_station"] = None
+                self.state["pending_full_station"] = None
+                self.state["full_station_decided"] = False
                 self.state["confirmed_max_radius_km"] = 15.0
                 self.state["pending_radius_km"] = None
         elif fn_name == "get_user_profile" and result.get("status") == "found":
@@ -407,6 +417,13 @@ class EVRoutingAgent:
             self.state["rejection_reasons"] = result.get("excluded", [])
             self.state["battery_insufficient"] = bool(result.get("battery_insufficient"))
             self.state["nearest_compatible_km"] = result.get("nearest_compatible_km")
+            self.state["closest_faulty_station"] = result.get("closest_faulty_station")
+            self.state["full_station_decided"] = False
+            cands = result["candidates"]
+            if cands and cands[0].get("spot_status") == "full":
+                self.state["pending_full_station"] = cands[0]
+            else:
+                self.state["pending_full_station"] = None
             if result.get("confirmation_required"):
                 self.state["pending_radius_km"] = result.get("suggested_next_radius_km")
             elif result["candidates"]:
@@ -425,6 +442,15 @@ class EVRoutingAgent:
         reply = (raw_reply or "").strip()
         if self.state["tool_errors"] and not self.state["candidate_stations"]:
             status = "Status: No suitable station under the specified conditions"
+        elif self.state.get("pending_full_station") and not self.state.get("full_station_decided"):
+            full_st = self.state["pending_full_station"]
+            status = "Status: Additional information required"
+            ask_line = (
+                f"⚠️ **Note:** The nearest suitable station — **{full_st['station_id']} · {full_st['station_name']}** "
+                f"({full_st['distance_km']} km away) — is currently **FULL (0/{full_st.get('total_spots', '?')} spots available)**. "
+                "Do you still want to go there, or would you like to be redirected to the next best available option?"
+            )
+            reply = f"{ask_line}\n\n{reply}" if reply else ask_line
         elif self.state["candidate_stations"]:
             status = "Status: Suitable station found"
             if self.state["candidate_stations"][0]["station_id"] not in reply or "2026-11" not in reply:
@@ -452,12 +478,70 @@ class EVRoutingAgent:
         # Ensure the exact status line is present at the end.
         for s in _VALID_STATUSES:
             reply = reply.replace(s, "").strip()
+
+        cf = self.state.get("closest_faulty_station")
+        if cf and cf["station_id"] not in reply:
+            warn_line = (
+                f"⚠️ **Note:** The closest compatible station — **{cf['station_id']} · {cf['station_name']}** "
+                f"({cf['distance_km']} km away) — is currently **broken/faulty**, so you have been redirected "
+                "to the nearest available option."
+            )
+            reply = f"{warn_line}\n\n{reply}" if reply else warn_line
+
         return f"{reply}\n\n{status}" if reply else status
 
     def run_turn(self, user_message: str) -> dict:
         start_time = time.time()
         self.messages.append({"role": "user", "content": user_message})
         self.state["current_request"] = user_message
+
+        # Handle direct yes/no confirmation when the nearest suitable station is FULL.
+        if self.state.get("pending_full_station") is not None:
+            full_st = self.state["pending_full_station"]
+            self.state["pending_full_station"] = None
+            self.state["full_station_decided"] = True
+            low = user_message.lower()
+            wants_redirect = bool(re.search(r"\b(no|nope|redirect|next|second|alternative|other|skip|hayır|hayir|başka|baska)\b", low))
+            wants_keep = bool(_CONFIRM_RE.search(user_message) or "keep" in low or "still" in low)
+            if wants_redirect and not wants_keep:
+                remaining = [c for c in self.state["candidate_stations"] if c["station_id"] != full_st["station_id"]]
+                for idx, c in enumerate(remaining, 1):
+                    c["rank"] = idx
+                self.state["candidate_stations"] = remaining
+                if remaining:
+                    reply = (
+                        f"Understood — skipping full station **{full_st['station_id']} · {full_st['station_name']}** "
+                        f"and redirecting you to the next best option:\n\n"
+                        f"{_format_candidates_block(remaining)}\n\nStatus: Suitable station found"
+                    )
+                else:
+                    reply = (
+                        f"Understood — **{full_st['station_id']} · {full_st['station_name']}** was skipped, "
+                        "and no other eligible station is available under the current conditions.\n\n"
+                        "Status: No suitable station under the specified conditions"
+                    )
+                self.messages.append({"role": "assistant", "content": reply})
+                return {
+                    "reply": reply,
+                    "latency_sec": round(time.time() - start_time, 2),
+                    "steps_taken": 1,
+                    "total_tokens": self.state["total_tokens"],
+                    "state_snapshot": self.state,
+                }
+            if wants_keep:
+                reply = (
+                    f"Okay, keeping **{full_st['station_id']} · {full_st['station_name']}** (note: currently **FULL**, "
+                    f"0/{full_st.get('total_spots', '?')} spots free at snapshot time).\n\n"
+                    f"{_format_candidates_block(self.state['candidate_stations'])}\n\nStatus: Suitable station found"
+                )
+                self.messages.append({"role": "assistant", "content": reply})
+                return {
+                    "reply": reply,
+                    "latency_sec": round(time.time() - start_time, 2),
+                    "steps_taken": 1,
+                    "total_tokens": self.state["total_tokens"],
+                    "state_snapshot": self.state,
+                }
         if self.state["pending_radius_km"] is not None:
             pending_r = self.state["pending_radius_km"]
             if _CONFIRM_RE.search(user_message) or f"{int(pending_r)}" in user_message:

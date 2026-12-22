@@ -8,6 +8,7 @@ also written to ``metadata.json`` and used by the tools as the reference time fo
 stale-status detection (so results are reproducible regardless of the wall clock).
 """
 import json
+import random
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -197,12 +198,83 @@ for idx, (sid, name, op, dist, lat, lon, conn, cur, kw, st_status, price) in enu
             "status_timestamp": ts(minutes=5 + idx), "unit_price_tl": round(price - 1.9, 2),
         })
 
+# Fully broken stations (all sockets faulty) so searches redirect to the nearest working charger
+# (or trigger roadside assistance when the working backup is beyond battery range).
+_FAULTY_STATIONS = [
+    ("ST-037", "Sharz.net Taksim Meydan", "Sharz.net", "Taksim, Beyoğlu", 41.0372, 28.9854, 120, 7.10),
+    ("ST-038", "ZES Bakırköy Carousel", "ZES", "Ataköy, Bakırköy", 40.9788, 28.8712, 150, 7.80),
+    ("ST-039", "Voltrun Şile Sahil", "Voltrun", "Şile Merkez, Şile", 41.1755, 29.6125, 120, 6.90),
+    ("ST-040", "Trugo Mecidiyeköy Profilo", "Trugo", "Mecidiyeköy, Şişli", 41.0665, 28.9955, 180, 7.00),
+    ("ST-041", "Eşarj Silivri Sahil", "Eşarj", "Silivri Merkez, Silivri", 41.0736, 28.2478, 150, 7.20),
+    ("ST-042", "Sharz.net Çatalca Merkez", "Sharz.net", "Çatalca Merkez, Çatalca", 41.1434, 28.4612, 120, 6.50),
+]
+
+for idx, (sid, name, op, dist, lat, lon, kw, price) in enumerate(_FAULTY_STATIONS, start=37):
+    stations.append({
+        "station_id": sid, "name": name, "operator": op, "district": dist,
+        "lat": lat, "lon": lon, "notes": f"{dist} — arızalı / bakım altında. (Sentetik Veri)",
+    })
+    sockets.append({
+        "socket_id": f"SK-{idx}01", "station_id": sid, "connector_type": "CCS2",
+        "current_type": "DC", "power_kw": kw, "status": "faulty",
+        "status_timestamp": ts(minutes=10 + idx), "unit_price_tl": price,
+    })
+    sockets.append({
+        "socket_id": f"SK-{idx}02", "station_id": sid, "connector_type": "Type 2",
+        "current_type": "AC", "power_kw": 22, "status": "faulty",
+        "status_timestamp": ts(minutes=10 + idx), "unit_price_tl": round(price - 1.5, 2),
+    })
+
 # Pseudonymous test profiles. These are FROZEN fixtures: the evaluation runs on a temp copy
 # so test choices are never written back into historical preferences.
 users = {
     "U-001": {"user_id": "U-001", "vehicle_connector": "CCS2", "preferred_current": "DC", "preferred_operator": "Eşarj", "priority": "speed_and_operator"},
     "U-002": {"user_id": "U-002", "vehicle_connector": "Type 2", "preferred_current": "AC", "preferred_operator": None, "priority": "price"},
 }
+
+# Assign deterministic charging-spot counts (4-8 spots per station).
+# Some stations are completely empty, some partially occupied, and some completely full.
+_rng = random.Random(42)
+_KEEP_AVAILABLE = {"ST-001", "ST-002", "ST-003", "ST-005", "ST-006", "ST-011", "ST-023"}
+_FORCE_FULL = {"ST-008", "ST-014", "ST-021", "ST-027", "ST-032"}
+_FORCE_EMPTY = {"ST-003", "ST-010", "ST-016", "ST-024", "ST-031"}
+
+for st_rec in stations:
+    sid = st_rec["station_id"]
+    st_socks = [sk for sk in sockets if sk["station_id"] == sid]
+    total = _rng.randint(4, 8)
+    all_faulty = bool(st_socks) and all(sk["status"] == "faulty" for sk in st_socks)
+    if all_faulty:
+        occupied = 0
+        available = 0
+        spot_status = "faulty"
+    elif sid in _FORCE_FULL:
+        occupied = total
+        available = 0
+        spot_status = "full"
+    elif sid in _FORCE_EMPTY:
+        occupied = 0
+        available = total
+        spot_status = "empty"
+    elif sid in _KEEP_AVAILABLE:
+        occupied = _rng.randint(1, total - 1)
+        available = total - occupied
+        spot_status = "partial"
+    else:
+        roll = _rng.random()
+        if roll < 0.2:
+            occupied = 0
+        elif roll < 0.35:
+            occupied = total
+        else:
+            occupied = _rng.randint(1, total - 1)
+        available = total - occupied
+        spot_status = "empty" if occupied == 0 else ("full" if available == 0 else "partial")
+
+    st_rec["total_spots"] = total
+    st_rec["occupied_spots"] = occupied
+    st_rec["available_spots"] = available
+    st_rec["spot_status"] = spot_status
 
 for rec in stations + sockets:
     rec["is_synthetic"] = True

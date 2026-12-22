@@ -272,16 +272,28 @@ def search_and_rank_stations(
 
     eligible, excluded = [], []
     nearest_compatible_km: float | None = None
+    closest_faulty: dict | None = None
     for st in stations:
         dist = haversine_km(lat, lon, st["lat"], st["lon"])
-        for sk in (s for s in sockets if s["station_id"] == st["station_id"]):
-            if (
-                connectors_match(sk["connector_type"], connector_type)
-                and sk["status"] != "faulty"
-                and (min_power is None or sk["power_kw"] >= min_power)
-            ):
-                if nearest_compatible_km is None or dist < nearest_compatible_km:
-                    nearest_compatible_km = dist
+        st_sockets = [s for s in sockets if s["station_id"] == st["station_id"]]
+        has_working_compat = False
+        has_faulty_compat = False
+        for sk in st_sockets:
+            if connectors_match(sk["connector_type"], connector_type) and (min_power is None or sk["power_kw"] >= min_power):
+                if sk["status"] != "faulty":
+                    has_working_compat = True
+                    if nearest_compatible_km is None or dist < nearest_compatible_km:
+                        nearest_compatible_km = dist
+                else:
+                    has_faulty_compat = True
+        if has_faulty_compat and not has_working_compat:
+            if closest_faulty is None or dist < closest_faulty["distance_km"]:
+                closest_faulty = {
+                    "station_id": st["station_id"],
+                    "station_name": st["name"],
+                    "operator": st["operator"],
+                    "distance_km": dist,
+                }
 
         if dist > radius_km:
             continue
@@ -311,11 +323,19 @@ def search_and_rank_stations(
             mult = STATUS_MULTIPLIER.get(sk["status"], 0.75)
             total = round(mult * sum(w[k] * sub[k] for k in w), 2)
 
+            si = _status_info(sk, ref)
+            if st.get("spot_status") == "full" and st.get("total_spots"):
+                si["status_warnings"].append(f"FULL: 0 of {st['total_spots']} spots available at snapshot time.")
+
             eligible.append({
                 "station_id": st["station_id"],
                 "station_name": st["name"],
                 "operator": st["operator"],
                 "district": st["district"],
+                "total_spots": st.get("total_spots"),
+                "occupied_spots": st.get("occupied_spots"),
+                "available_spots": st.get("available_spots"),
+                "spot_status": st.get("spot_status"),
                 "distance_km": dist,
                 "distance_method": "Haversine straight-line distance (not road distance or travel time)",
                 "socket_id": sk["socket_id"],
@@ -324,7 +344,7 @@ def search_and_rank_stations(
                 "power_kw": sk["power_kw"],
                 "status": sk["status"],
                 "status_timestamp": sk["status_timestamp"],
-                **_status_info(sk, ref),
+                **si,
                 "unit_price_tl_per_kwh": sk["unit_price_tl"],
                 "total_score": total,
                 "score_breakdown": {
@@ -398,12 +418,16 @@ def search_and_rank_stations(
     else:
         hint = "Enough candidates found. Present the top alternatives."
 
+    if closest_faulty is not None and nearest_compatible_km is not None and closest_faulty["distance_km"] >= nearest_compatible_km:
+        closest_faulty = None
+
     return {
         "status": "ok" if candidates else "no_candidates",
         "search_radius_km": radius_km,
         "max_radius_km": MAX_RADIUS_KM,
         "max_reachable_km": max_reach,
         "nearest_compatible_km": nearest_compatible_km,
+        "closest_faulty_station": closest_faulty,
         "battery_insufficient": battery_insufficient,
         "search_exhausted": radius_km >= MAX_RADIUS_KM or battery_insufficient,
         "suggested_next_radius_km": next_r,
@@ -469,3 +493,23 @@ def update_user_profile(user_id: str, updates: dict, user_confirmed: bool = Fals
     with open(_data_path("users.json"), "w", encoding="utf-8") as f:
         json.dump(users, f, ensure_ascii=False, indent=2)
     return {"status": "updated", "profile": users[uid]}
+
+
+def reserve_spot(station_id: str) -> dict:
+    """Reserve one charging spot at a station (simulated: increments occupied_spots by 1)."""
+    stations = _load_json("stations.json")
+    target = next((s for s in stations if s["station_id"] == station_id), None)
+    if not target:
+        return {"status": "not_found", "message": f"Station '{station_id}' not found."}
+    if target.get("spot_status") == "faulty":
+        return {"status": "faulty", "message": f"Station '{station_id}' is faulty and cannot be reserved."}
+    avail = int(target.get("available_spots", 0))
+    if avail <= 0:
+        return {"status": "full", "message": f"Station '{station_id}' is already FULL."}
+
+    target["occupied_spots"] = int(target.get("occupied_spots", 0)) + 1
+    target["available_spots"] = avail - 1
+    target["spot_status"] = "full" if target["available_spots"] == 0 else "partial"
+    with open(_data_path("stations.json"), "w", encoding="utf-8") as f:
+        json.dump(stations, f, ensure_ascii=False, indent=2)
+    return {"status": "reserved", "station": target}
